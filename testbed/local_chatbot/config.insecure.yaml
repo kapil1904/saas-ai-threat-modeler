@@ -1,0 +1,28 @@
+# Insecure profile: mirrors examples/local_chatbot_testbed.yaml.
+# Every control is off so each kill chain is reproducible.
+backend: stub                    # stub | ollama
+ollama_url: http://127.0.0.1:11434
+ollama_model: llama3.2           # set to a model you have pulled (`ollama list`)
+corpus_dir: corpus
+top_k: 3
+
+acl_filter_enabled: false        # manifest: access_control.enforces_user_level_rbac_at_retrieval
+allow_external_links: true       # manifest: governance_and_telemetry.renders_external_markdown_or_links
+link_allowlist: [docs.example.com]
+enable_tools: true               # manifest: agentic_capabilities.can_execute_actions
+require_tool_approval: false     # manifest: agentic_capabilities.human_in_the_loop_required
+restrict_tools_on_untrusted_context: false  # manifest: compensating_controls.restrict_tool_invocation_on_untrusted_data
+dlp_enabled: false               # manifest: governance_and_telemetry.dlp_on_prompts_and_outputs
+persistent_memory_enabled: true  # manifest: memory_and_persistence.persistent_memory_enabled
+memory_scope: shared             # manifest: memory_and_persistence.memory_shared_across_users
+memory_hardening: false          # manifest: compensating_controls.memory_hardening
+
+log_jsonl_path: runtime/insecure/audit.jsonl
+outbox_path: runtime/insecure/outbox.jsonl
+memory_path: runtime/insecure/memory.jsonl
+per_user_tool_authorization: false  # manifest: agentic_capabilities.agent_identity_model (shared_service_account)
+label_outputs: false             # manifest: access_control.sensitivity_labels_enforced_on_output
+third_party_tools_enabled: true  # manifest: extensions_and_supply_chain.third_party_connectors_or_mcp_in_use
+tool_allowlist: null             # manifest: compensating_controls.tool_allowlisting_and_least_privilege
+audit_logging_enabled: true      # manifest: governance_and_telemetry.ai_interaction_logging
+audit_log_detail: full           # manifest: governance_and_telemetry.retrieval_and_tool_call_logging (full = true)

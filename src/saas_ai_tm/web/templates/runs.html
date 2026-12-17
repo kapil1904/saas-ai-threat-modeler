@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Assessments{% endblock %}
+{% block content %}
+<h1>Assessments</h1>
+<p class="muted">Every run is saved on this computer in the <code>data/runs</code> folder.</p>
+{% if runs %}
+<div class="table-wrap"><table>
+<tr><th>When (UTC)</th><th>Scenario</th><th class="num">Apps</th><th class="num">Critical</th><th class="num">High</th><th class="num">Medium</th><th class="num">Low</th><th>Attack probes</th></tr>
+{% for r in runs %}
+<tr data-href="/runs/{{ r.run_id }}">
+  <td><a href="/runs/{{ r.run_id }}">{{ r.created.replace('T', ' ')[:19] }}</a></td><td>{{ r.title }}</td><td class="num">{{ r.applications }}</td>
+  {% for t in ['critical','high','medium','low'] %}<td class="num">{{ r.tier_counts.get(t, 0) }}</td>{% endfor %}
+  <td>{% if r.verification_counts %}{{ r.verification_counts.fail }} attacks worked · {{ r.verification_counts.pass }} blocked{% else %}<span class="muted">—</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</table></div>
+{% else %}
+<div class="notice info">No assessments yet. <a href="/">Pick a scenario</a> to run one.</div>
+{% endif %}
+{% endblock %}

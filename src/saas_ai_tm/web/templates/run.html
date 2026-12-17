@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ run.meta.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/runs">Assessments</a> › {{ run.meta.title }} · {{ run.meta.created.replace('T', ' ')[:16] }} UTC</div>
+<div class="row">
+  <div>
+    <h1>{{ a.meta.organization }}</h1>
+    <p class="muted small">Risk appetite <b>{{ a.meta.risk_appetite }}</b> · MITRE ATLAS {{ a.meta.atlas_release }} · {{ a.applications|length }} application(s) · scenario “{{ run.meta.title }}”</p>
+  </div>
+  <div class="spacer"></div>
+  <div class="row no-print">
+    <a class="btn" href="/runs/{{ run.meta.run_id }}/files/engineering_threat_model.html" target="_blank" rel="noopener">Full report</a>
+    {% if not kiosk %}<a class="btn secondary" href="/runs/{{ run.meta.run_id }}/files/risk_register.csv">Risk register (CSV)</a>{% endif %}
+  </div>
+</div>
+
+<div class="tiles" style="margin-top:1rem">
+  {% for t in ['critical','high','medium','low'] %}
+  <div class="tile {{ t }}"><div class="n">{{ a.tier_counts.get(t, 0) }}</div><div class="l">{{ t }}</div></div>
+  {% endfor %}
+  {% set indet = a.findings|selectattr('status', 'equalto', 'indeterminate')|list|length %}
+  <div class="tile"><div class="n">{{ indet }}</div><div class="l">need more info</div></div>
+  {% if run.verification %}{% set vc = run.verification.counts() %}
+  <div class="tile brand"><div class="n">{{ vc.fail }}/{{ vc.fail + vc.pass }}</div><div class="l">attacks that worked</div></div>
+  {% endif %}
+</div>
+
+<div class="grid cols-2" style="margin-top:1rem">
+  <div class="card">
+    <h3>Risk heat map</h3>
+    <div class="heat">
+      {% for row in heat %}
+        <div class="axis">L{{ row[0].likelihood }}</div>
+        {% for c in row %}
+          <div class="cell {{ c.tier }} {{ 'has' if c.findings }}" title="Likelihood {{ c.likelihood }} × Impact {{ c.impact }} = {{ c.tier }}{% for f in c.findings %}&#10;{{ f.chain_id }} · {{ f.app_name }}{% endfor %}">{{ c.findings|length if c.findings else '' }}</div>
+        {% endfor %}
+      {% endfor %}
+      <div></div>{% for i in range(1, 6) %}<div class="axis">I{{ i }}</div>{% endfor %}
+    </div>
+    <div class="heat-caption">Likelihood (rows) × impact (columns). Cell colour is the tier for a <b>{{ a.meta.risk_appetite }}</b> risk appetite; numbers count triggered findings. Hover a cell to see them.</div>
+  </div>
+  <div class="card">
+    <h3>Top risks</h3>
+    <ul class="clean">
+    {% for f in a.findings[:6] %}
+      <li><span class="tier {{ f.tier }}">{{ f.tier }}</span>
+        <a href="/runs/{{ run.meta.run_id }}/findings/{{ f.app_id }}/{{ f.chain_id }}">{{ f.chain_name }}</a>
+        <div class="small muted">{{ f.app_name }} · {{ f.chain_id }} · L{{ f.likelihood.score }} × I{{ f.impact.score }}{% if f.status == 'indeterminate' %} · <span class="status-indeterminate">needs more info</span>{% endif %}</div>
+      </li>
+    {% else %}
+      <li class="muted">No kill chains triggered.</li>
+    {% endfor %}
+    </ul>
+  </div>
+</div>
+
+{% for s in a.applications %}
+{% set app = apps[s.app_id] %}
+<h2 id="{{ s.app_id }}">{{ s.app_name }} <span class="muted small">· {{ s.vendor }} · criticality {{ s.business_criticality }}</span>
+  {% if s.highest_tier %}<span class="tier {{ s.highest_tier }}">{{ s.highest_tier }}</span>{% else %}<span class="tier none">no findings</span>{% endif %}</h2>
+<p class="small muted">{{ s.findings }} triggered · {{ s.indeterminate }} need more info · {{ s.not_triggered|length }} kill chain(s) not applicable
+  {% if app %}· data: {{ app.data_classification|join(', ') }}{% endif %}</p>
+
+{% if by_app[s.app_id] %}
+<div>
+  <div>
+    <h3>Trust-boundary map</h3>
+    <div class="diagram"><pre class="mermaid">{{ diagrams[s.app_id] }}</pre></div>
+    {% include "_legend.html" %}
+    <p class="small muted">Each arrow is a trust boundary an attack crosses, labelled with the kill chains that use it. Arrow colour shows the worst tier.</p>
+  </div>
+  <div>
+    <h3>Findings</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Tier</th><th class="num">L</th><th class="num">I</th><th>Kill chain</th>{% if run.verification %}<th>Probe</th>{% endif %}</tr>
+      {% for f in by_app[s.app_id] %}
+      {% set v = verdict(probes.get(f.chain_id, [])) %}
+      <tr data-href="/runs/{{ run.meta.run_id }}/findings/{{ f.app_id }}/{{ f.chain_id }}">
+        <td><span class="tier {{ f.tier }}">{{ f.tier }}</span></td>
+        <td class="num">{{ f.likelihood.score }}</td><td class="num">{{ f.impact.score }}</td>
+        <td><a href="/runs/{{ run.meta.run_id }}/findings/{{ f.app_id }}/{{ f.chain_id }}">{{ f.chain_id }}</a> {{ f.chain_name }}
+          {% if f.status == 'indeterminate' %}<div class="small status-indeterminate">Needs more info: {{ f.missing_blocks|join(', ') }}</div>
+          {% elif f.partial_evaluation %}<div class="small muted">Partly evaluated (missing {{ f.missing_blocks|join(', ') or f.unknown_facts|join(', ') }})</div>{% endif %}
+          <div class="small muted">{{ f.atlas_mitigations_missing|length }} ATLAS mitigation(s) missing</div>
+        </td>
+        {% if run.verification %}<td>{% if v %}<span class="outcome {{ v }}">{{ 'attack worked' if v == 'fail' else ('blocked' if v == 'pass' else v) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </table></div>
+  </div>
+</div>
+{% else %}
+<div class="notice ok">No kill chain applies to this app's capability profile.</div>
+{% endif %}
+{% endfor %}
+
+{% if gaps %}
+<h2>Information gaps</h2>
+<p class="small">These findings depend on facts the input does not provide. Missing facts are treated as risky, never as safe.</p>
+<div class="table-wrap"><table>
+<tr><th>Application</th><th>Kill chain</th><th>Status</th><th>Missing</th></tr>
+{% for f in gaps %}
+<tr><td>{{ f.app_name }}</td><td>{{ f.chain_id }}</td><td>{{ 'needs more info' if f.status == 'indeterminate' else 'partly evaluated' }}</td><td>{{ (f.missing_blocks or f.unknown_facts)|join(', ') }}</td></tr>
+{% endfor %}
+</table></div>
+{% endif %}
+
+{% if run.warnings %}
+<details><summary>Input warnings ({{ run.warnings|length }})</summary><ul class="small">{% for w in run.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>
+{% endif %}
+
+{% if not kiosk %}
+<h2>Downloads</h2>
+<div class="card">
+<ul class="clean">
+{% for name, label in files %}
+  <li><a href="/runs/{{ run.meta.run_id }}/files/{{ name }}" {% if name.endswith('.html') %}target="_blank" rel="noopener"{% endif %}>{{ label }}</a> <span class="muted small">{{ name }}</span></li>
+{% endfor %}
+</ul>
+<p class="small muted">Saved in <code>data/runs/{{ run.meta.run_id }}/</code>. The HTML report loads its diagrams from the internet; everything else works offline.</p>
+</div>
+<form class="no-print" method="post" action="/runs/{{ run.meta.run_id }}/delete" style="margin-top:1rem">
+  <button class="btn danger small" type="submit" data-confirm="Click again to delete">Delete this assessment</button>
+</form>
+{% endif %}
+{% endblock %}

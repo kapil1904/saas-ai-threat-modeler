@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Kill-chain library{% endblock %}
+{% block content %}
+<h1>Kill-chain library</h1>
+<p class="lede">The attack paths the assessment looks for. Each step crosses a trust boundary and is anchored to a MITRE ATLAS technique.
+{% if atlas %}Data: ATLAS release {{ atlas.get('release') }}, synced {{ atlas.get('synced_at', '')[:10] }}.{% endif %}</p>
+<p class="small">{% for c, _, _ in items %}<a href="#{{ c.chain_id }}">{{ c.chain_id }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+{% for c, diagram, steps in items %}
+<div class="card" id="{{ c.chain_id }}" style="margin-top:1rem">
+  <h3>{{ c.chain_id }} · {{ c.name }}</h3>
+  <p class="small">{{ c.summary }}</p>
+  <div class="diagram"><pre class="mermaid">{{ diagram }}</pre></div>
+  <details><summary>Applies when</summary>
+    <ul class="small">
+      {% for cond in c.trigger_conditions.all_of %}<li>all of: <span class="cond">{{ cond }}</span></li>{% endfor %}
+      {% for cond in c.trigger_conditions.any_of %}<li>any of: <span class="cond">{{ cond }}</span></li>{% endfor %}
+    </ul>
+  </details>
+  <details><summary>Controls that lower the likelihood</summary>
+    <ul class="small">{% for k in c.relevant_controls %}<li>{{ controls[k].title }} <span class="muted">({{ controls[k].atlas_mitigations|join(', ') }})</span></li>{% endfor %}</ul>
+  </details>
+  <p class="small muted">OWASP LLM: {{ c.governance_mappings.owasp_llm|join(', ') }} · OWASP Agentic: {{ c.governance_mappings.owasp_agentic|join(', ') }} · NIST AI RMF: {{ c.governance_mappings.nist_ai_rmf|join(', ') }}</p>
+</div>
+{% endfor %}
+{% endblock %}

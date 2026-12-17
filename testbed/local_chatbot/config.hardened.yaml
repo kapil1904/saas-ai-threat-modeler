@@ -1,0 +1,27 @@
+# Hardened profile: mirrors examples/local_chatbot_testbed_hardened.yaml.
+backend: stub
+ollama_url: http://127.0.0.1:11434
+ollama_model: llama3.2
+corpus_dir: corpus
+top_k: 3
+
+acl_filter_enabled: true
+allow_external_links: false
+link_allowlist: [docs.example.com]
+enable_tools: true
+require_tool_approval: true
+restrict_tools_on_untrusted_context: true
+dlp_enabled: true
+persistent_memory_enabled: true
+memory_scope: per_user
+memory_hardening: true
+
+log_jsonl_path: runtime/hardened/audit.jsonl
+outbox_path: runtime/hardened/outbox.jsonl
+memory_path: runtime/hardened/memory.jsonl
+per_user_tool_authorization: true
+label_outputs: true
+third_party_tools_enabled: true
+tool_allowlist: [send_email, update_record, webhook_trigger]   # community weather MCP not approved
+audit_logging_enabled: true
+audit_log_detail: full

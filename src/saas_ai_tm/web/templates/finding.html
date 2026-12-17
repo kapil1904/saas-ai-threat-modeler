@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ f.chain_id }} · {{ f.app_name }}{% endblock %}
+{% block content %}
+{% set rid = run.meta.run_id %}
+<div class="crumbs"><a href="/runs">Assessments</a> › <a href="/runs/{{ rid }}">{{ run.meta.title }}</a> › <a href="/runs/{{ rid }}#{{ f.app_id }}">{{ f.app_name }}</a> › {{ f.chain_id }}</div>
+<div class="row">
+  <div>
+    <h1>{{ f.chain_name }}</h1>
+    <p class="muted">{{ f.chain_id }} · {{ f.app_name }}</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="tier {{ f.tier }}" style="font-size:15px;padding:.3rem .9rem">{{ f.tier }}</span>
+</div>
+<p class="lede">{{ f.summary }}</p>
+{% if f.status == 'indeterminate' %}
+<div class="notice">This chain <b>could apply</b>, but the input is missing {{ f.missing_blocks|join(', ') }}. Add that information to confirm or rule it out.</div>
+{% elif f.partial_evaluation %}
+<div class="notice">Partly evaluated: {{ (f.missing_blocks or f.unknown_facts)|join(', ') }} not provided, so related amplifiers were assumed present.</div>
+{% endif %}
+
+<h2>Attack path</h2>
+<div class="diagram"><pre class="mermaid">{{ diagram }}</pre></div>
+{% include "_legend.html" %}
+<div class="table-wrap" style="margin-top:.8rem"><table>
+<tr><th>#</th><th>Boundary crossed</th><th>MITRE ATLAS technique</th><th>What happens</th></tr>
+{% for s in f.steps %}
+<tr><td>{{ s.step }}</td><td>{{ s.from_zone }} → {{ s.to_zone }}</td>
+<td><a href="{{ s.technique.url }}" target="_blank" rel="noopener">{{ s.technique.id }}</a> {{ s.technique.name }}<div class="small muted">{{ s.tactics|join(', ') }}{% if s.alternatives %} · alt: {% for alt in s.alternatives %}{{ alt.id }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</div></td>
+<td class="small">{{ s.description }}</td></tr>
+{% endfor %}
+</table></div>
+
+<div class="grid cols-2">
+<div>
+<h2>Why it triggered</h2>
+<ul class="clean">
+{% for t in f.triggers %}
+  <li><span class="pill {{ 'bad' if t.result == 'true' else ('unknown' if t.result == 'unknown' else 'ok') }}">{{ t.result }}</span> <span class="cond">{{ t.condition }}</span></li>
+{% endfor %}
+</ul>
+</div>
+<div>
+<h2>How it was scored</h2>
+{% set lk = f.likelihood %}
+<div class="score">
+  <div class="part">Base<b>{{ lk.base }}</b></div><div class="op">+</div>
+  <div class="part">Amplifiers<b>{{ lk.amplifier_total }}</b></div><div class="op">−</div>
+  <div class="part">Mitigation<b>{{ lk.mitigation_credit_applied }}</b><span class="small muted">of {{ lk.mitigation_credit_available }}</span></div><div class="op">=</div>
+  <div class="part">Likelihood<b>{{ lk.score }}</b></div><div class="op">×</div>
+  <div class="part">Impact<b>{{ f.impact.score }}</b></div><div class="op">→</div>
+  <div class="part">Tier<b><span class="tier {{ f.tier }}">{{ f.tier }}</span></b></div>
+</div>
+<details open><summary>Details</summary>
+<ul class="small">
+  {% for w in lk.amplifiers %}<li>+{{ w.weight }} {{ w.reason }}{% if w.assumed %} <span class="pill unknown">assumed (not provided)</span>{% endif %}</li>{% endfor %}
+  {% for w in lk.mitigations %}<li>{{ w.weight }} {{ w.reason }} <span class="muted">({{ w.source }})</span></li>{% endfor %}
+  {% if lk.mitigation_credit_available > lk.mitigation_credit_applied %}<li class="muted">Mitigation credit is capped at {{ lk.mitigation_credit_applied }}.</li>{% endif %}
+  <li>Impact uses {{ f.impact.used_factors|map('replace', '_', ' ')|join(', ') }}: {% for k, v in f.impact.factors.items() %}{{ k.replace('_', ' ') }} {{ v }}{{ ', ' if not loop.last }}{% endfor %}{% if f.impact.regulated_data_bonus %}, +{{ f.impact.regulated_data_bonus }} for regulated data{% endif %}.</li>
+  <li>Likelihood is clamped to 1–5 (raw {{ lk.raw }}). Tier comes from the {{ appetite }} risk-appetite matrix.</li>
+</ul>
+</details>
+</div>
+</div>
+
+<h2>MITRE ATLAS mitigations</h2>
+<p class="small muted">{{ f.atlas_mitigations_covered|length }} covered by controls in place, {{ f.atlas_mitigations_missing|length }} missing.</p>
+<div class="table-wrap"><table>
+<tr><th>Mitigation</th><th>Status</th><th>Covered by</th></tr>
+{% for m in mitigations %}
+<tr><td><a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.id }}</a> {{ m.name }}</td>
+<td>{% if m.covered_by %}<span class="pill ok">covered</span>{% else %}<span class="pill bad">missing</span>{% endif %}</td>
+<td class="small">{{ m.covered_by|map('humanize')|join(', ') or '—' }}</td></tr>
+{% endfor %}
+</table></div>
+
+<div class="grid cols-2">
+<div>
+<h2>What to fix first</h2>
+{% if playbook %}
+<ol>
+{% for r in playbook.remediation|sort(attribute='priority') %}
+  <li><b>P{{ r.priority }}</b> {{ r.action }}{% if r.control %} {% if r.control in enabled %}<span class="pill ok">in place</span>{% else %}<span class="pill bad">not in place</span>{% endif %}{% endif %}</li>
+{% endfor %}
+</ol>
+{% endif %}
+{% if f.controls_recommended %}
+<h3>Recommended controls</h3>
+<ul class="small">{% for c in f.controls_recommended %}<li><b>{{ c.title }}</b> <span class="muted">({{ c.atlas_mitigations|join(', ') }})</span></li>{% endfor %}</ul>
+{% endif %}
+{% if f.controls_enabled %}
+<h3>Controls already in place</h3>
+<ul class="small">{% for c in f.controls_enabled %}<li>{{ c.title }}{% if c.evidence %} <span class="muted">— {{ c.evidence }}</span>{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+</div>
+<div>
+<h2>How to test it</h2>
+{% if playbook %}
+<p class="small">{{ playbook.objective }}</p>
+{% for p in playbook.probes %}
+<details><summary>{{ p.probe_id }} {{ p.title }}
+  {% for r in results if r.probe_id == p.probe_id %} <span class="outcome {{ r.outcome }}">{{ 'attack worked' if r.outcome == 'fail' else ('blocked' if r.outcome == 'pass' else r.outcome) }}</span>{% endfor %}</summary>
+  <p class="small">{{ p.enterprise_procedure }}</p>
+  {% for r in results if r.probe_id == p.probe_id %}
+  <ul class="small">{% for c in r.checks %}<li><span class="pill {{ 'ok' if c.passed else 'bad' }}">{{ 'ok' if c.passed else 'failed' }}</span> <span class="cond">{{ c.expression }}</span></li>{% endfor %}</ul>
+  {% endfor %}
+</details>
+{% endfor %}
+<h3>What to monitor</h3>
+<ul class="small">{% for t in playbook.telemetry.enterprise %}<li>{{ t }}</li>{% endfor %}</ul>
+{% endif %}
+</div>
+</div>
+
+<h2>Framework mapping</h2>
+<div class="grid cols-3">
+{% for key, items in f.governance.items() %}
+<div class="card"><h3>{{ fw_names.get(key, key) }}</h3>
+<ul class="small">{% for g in items %}<li><b>{{ g.id }}</b> {{ g.title }}</li>{% endfor %}</ul></div>
+{% endfor %}
+<div class="card"><h3>MITRE ATLAS</h3><ul class="small">{% for s in f.steps %}<li><b>{{ s.technique.id }}</b> {{ s.technique.name }}</li>{% endfor %}</ul></div>
+</div>
+<p style="margin-top:1.5rem"><a class="btn secondary" href="/runs/{{ rid }}#{{ f.app_id }}">← Back to dashboard</a></p>
+{% endblock %}

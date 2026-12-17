@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/">Scenarios</a> › {{ s.title }}</div>
+<div class="row">
+  <div>
+    <h1>{{ s.title }}</h1>
+    <p class="lede">{{ s.tagline }}</p>
+  </div>
+  <div class="spacer"></div>
+  <form method="post" action="/scenarios/{{ s.scenario_id }}/run" data-busy="Assessing {{ s.title }}…">
+    <button class="btn" type="submit"><span class="spinner"></span>Run assessment</button>
+  </form>
+</div>
+<div class="notice info">{{ s.story }} This page shows the fictional input the assessment reads: one profile per AI app.</div>
+
+<h2>Organisation</h2>
+<dl class="kv card">
+  <dt>Name</dt><dd>{{ portfolio.organization.name }}</dd>
+  <dt>Risk appetite</dt><dd>{{ show(portfolio.organization.risk_appetite) }} <span class="muted small">(sets where the tier thresholds sit on the 5×5 matrix)</span></dd>
+  <dt>Frameworks reported</dt><dd>{{ portfolio.organization.target_frameworks|join(', ') }}</dd>
+</dl>
+
+{% for app in portfolio.saas_applications %}
+<h2>{{ app.app_name }} <span class="muted small">· {{ app.vendor }} · {{ app.app_id }}</span></h2>
+<div class="row small" style="margin-bottom:.6rem">
+  <span class="pill">criticality: {{ app.business_criticality }}</span>
+  <span class="pill">deployment: {{ show(app.deployment_type) }}</span>
+  {% for d in app.data_classification %}<span class="pill">{{ d }}</span>{% endfor %}
+</div>
+{% if app.notes %}<p class="small muted">{{ app.notes }}</p>{% endif %}
+<div class="grid cols-2">
+{% for key, label in dimensions %}
+  {% set block = app[key] %}
+  <div class="card">
+    <h3>{{ label }}</h3>
+    {% if block is none %}
+      <div class="notice">Not provided. Related kill chains are reported as <b>not fully evaluated</b> rather than safe.</div>
+    {% else %}
+    <dl class="kv">
+      {% for field, value in block.model_dump().items() %}
+      <dt>{{ humanize(field) }}</dt><dd>{{ show(value) }}</dd>
+      {% endfor %}
+    </dl>
+    {% endif %}
+  </div>
+{% endfor %}
+  <div class="card">
+    <h3>Security controls in place</h3>
+    {% set enabled = app.compensating_controls.enabled() %}
+    {% if enabled %}
+      {% for c in enabled %}<span class="pill ok">{{ humanize(c) }}</span>{% endfor %}
+    {% else %}<p class="muted">None declared.</p>{% endif %}
+  </div>
+</div>
+{% endfor %}
+
+{% if past %}
+<h2>Earlier runs of this scenario</h2>
+<ul>{% for r in past %}<li><a href="/runs/{{ r.run_id }}">{{ r.created.replace('T', ' ')[:16] }} UTC</a></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

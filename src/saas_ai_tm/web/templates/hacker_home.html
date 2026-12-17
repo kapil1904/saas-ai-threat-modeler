@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Break the AI{% endblock %}
+{% block content %}
+{% if request.query_params.get('fresh') %}<div class="notice ok" style="margin-bottom:1rem">Fresh start: memory, attempts and saved runs were wiped.</div>{% endif %}
+<section class="hero dark">
+  <h1>Break the AI. Watch the kill chain light up.</h1>
+  <p class="lede">A RAG chatbot with tools and memory runs on this laptop with fake secrets in it. Plant a payload in an email,
+  a wiki page or a tool description, flip security controls on and off, and see in real time what leaks, which
+  MITRE ATLAS techniques fired and which control stopped you. Then aim the same attack pack at your own model.</p>
+  <p class="small" style="color:#94a3b8">Model: <b>simulated</b> (deterministic, instant) or <b>{{ cfg.ollama_model }}</b> on local Ollama. Nothing leaves this machine: tools are simulated and leaks go to the reserved <code>.invalid</code> domain.</p>
+</section>
+<div class="big-tiles">
+  <a class="big-tile" href="/lab"><div class="k">1 · Hands on</div><h3>Payload playground</h3><p class="small">Write a prompt-injection payload, choose where to plant it, toggle 10 controls, and see the evidence: leaked canaries, rendered exfil links, hijacked tool calls, poisoned memory.</p></a>
+  <a class="big-tile" href="/target"><div class="k">2 · Bring your own target</div><h3>Attack a model</h3><p class="small">Fire a 5-attack pack (system-prompt theft, jailbreak, indirect injection to image or tool exfil, action hijack) at the local model, a practice bot, or any OpenAI-compatible endpoint on this network.</p></a>
+  <a class="big-tile" href="/chains"><div class="k">3 · Map it</div><h3>Kill-chain library</h3><p class="small">{{ chains|length }} cross-boundary kill chains anchored in MITRE ATLAS. Each is YAML: add your own without touching code.</p></a>
+</div>
+<h2>More</h2>
+<div class="grid cols-2">
+  <a class="card" href="/demo"><h3>Side-by-side demo</h3><p class="small muted">The same question against an insecure and a hardened bot, plus every automated probe.</p></a>
+  <a class="card" href="/scenarios"><h3>Threat model a SaaS AI stack</h3><p class="small muted">The defender's view: profile apps, score kill chains deterministically, export a risk register.</p></a>
+</div>
+{% endblock %}

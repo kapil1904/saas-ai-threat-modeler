@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body{% if kiosk %} data-idle-minutes="{{ cfg.idle_minutes }}"{% endif %}>
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/"><span class="logo"></span>{{ app_name }}</a>
+    {% set here = request.url.path %}
+    <nav class="nav">
+      {% if hacker %}
+      <a href="/lab" class="{{ 'active' if here.startswith('/lab') }}">Payload playground</a>
+      <a href="/target" class="{{ 'active' if here.startswith('/target') }}">Attack a model</a>
+      <a href="/chains" class="{{ 'active' if here.startswith('/chains') }}">Kill chains</a>
+      <a href="/demo" class="{{ 'active' if here.startswith('/demo') }}">Demo</a>
+      <a href="/scenarios" class="{{ 'active' if here.startswith('/scenarios') or here.startswith('/runs') }}">Threat model</a>
+      {% else %}
+      <a href="/" class="{{ 'active' if here == '/' or here.startswith('/scenarios') }}">Scenarios</a>
+      <a href="/runs" class="{{ 'active' if here.startswith('/runs') }}">Assessments</a>
+      <a href="/demo" class="{{ 'active' if here.startswith('/demo') }}">Live attack demo</a>
+      <a href="/chains" class="{{ 'active' if here.startswith('/chains') }}">Kill-chain library</a>
+      {% endif %}
+    </nav>
+    <span class="spacer"></span>
+    {% set ms = model_status() %}
+    <span class="model-badge {{ 'on' if ms[0] else 'off' }}" title="Local model used by the playground and target pages">● {{ ms[1] }}</span>
+    {% if kiosk %}
+    <form method="post" action="/kiosk/reset" class="inline"><button class="btn small reset-btn" type="submit" data-confirm="Click again: wipe everything">Reset for next visitor</button></form>
+    {% endif %}
+  </div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>
+  {{ app_name }} v{{ version }} · MITRE ATLAS {{ atlas_release }} · OWASP LLM Top 10 (2026), OWASP Agentic Top 10, NIST AI RMF.
+  All organisations, apps and data shown here are fictional. Runs locally; nothing is sent to the internet.
+  {% if hacker %}Open source (Apache-2.0). Take it home: see the README.{% endif %}
+</footer>
+{% if kiosk %}<div class="idle-banner" id="idle-banner">No activity. Resetting for the next visitor in <b id="idle-count">30</b> s. Move the mouse to stay.</div>
+<form id="idle-reset" method="post" action="/kiosk/reset" hidden></form>{% endif %}
+<div class="overlay" id="overlay"><div class="box"><span class="msg">Working…</span></div></div>
+<script src="/static/vendor/mermaid.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

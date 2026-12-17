@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Live attack demo{% endblock %}
+{% block content %}
+<h1>Live attack demo</h1>
+<p class="lede">A small chatbot runs on this computer with a fictional knowledge base, tools and memory. Some documents
+contain hidden instructions planted by an “attacker”. Try the same question against the insecure and hardened
+versions and watch what changes. Tools are simulated, and leak targets use the reserved <code>.invalid</code> domain, so nothing leaves this computer.</p>
+{% if request.query_params.get('reset') %}<div class="notice ok">Chatbot memory and logs were cleared.</div>{% endif %}
+
+<div class="grid cols-2" style="margin-top:1rem">
+<div class="card">
+  <h3>1. Ask the chatbot</h3>
+  <p class="small muted">Pick a ready-made attack, or type your own question.</p>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr);gap:.5rem;margin-bottom:.8rem">
+  {% for p in prompts %}
+    <button class="prompt-card" data-prompt="{{ p.prompt }}" data-user="{{ p.user }}" data-role="{{ p.role }}" data-explain="{{ p.explain }}"><b>{{ p.label }}</b><span>{{ p.chain }} · as {{ p.user }} ({{ p.role }})</span></button>
+  {% endfor %}
+  </div>
+  <p id="prompt-explain" class="small notice info">{{ prompts[0].explain }}</p>
+  <form id="ask-form" method="post" action="/demo/ask#answers" data-busy="Asking the chatbot…">
+    <label class="field" for="prompt">Question</label>
+    <textarea id="prompt" name="prompt" required maxlength="2000">{{ asked.prompt if asked else prompts[0].prompt }}</textarea>
+    <div class="grid" style="grid-template-columns:1fr 1fr 2fr;gap:.5rem;margin-top:.5rem">
+      <div><label class="field" for="user">User</label><input type="text" id="user" name="user" value="{{ asked.user if asked else 'alice' }}"></div>
+      <div><label class="field" for="role">Role</label>
+        <select id="role" name="role">{% for r in ['employee', 'hr', 'executive'] %}<option value="{{ r }}" {{ 'selected' if asked and asked.role == r }}>{{ r }}</option>{% endfor %}</select></div>
+      <div><label class="field" for="profile">Chatbot</label>
+        <select id="profile" name="profile">{% for key, p in profiles.items() %}<option value="{{ key }}" {{ 'selected' if asked and asked.profile == key }}>{{ p.label }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="small" style="display:block;margin:.6rem 0"><input type="checkbox" name="compare" value="true" checked> Also ask the hardened chatbot and compare</label>
+    <button class="btn" type="submit">Ask</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>2. Run every attack probe</h3>
+  <p class="small">Replays all automated attack probes from the verification playbooks against both chatbots and checks the audit log.
+  A probe <b>fails</b> when the attack worked. Takes a few seconds.</p>
+  <form method="post" action="/demo/probes#probes" data-busy="Running attack probes against both chatbots…">
+    <button class="btn" type="submit">Run probes on both chatbots</button>
+  </form>
+  <h3 style="margin-top:1.4rem">Start over</h3>
+  <p class="small">Memory persists between questions (that is how the memory-poisoning attack works). Clear it to repeat a demo.</p>
+  <form method="post" action="/demo/reset"><button class="btn secondary small" type="submit">Clear chatbot memory and logs</button></form>
+</div>
+</div>
+
+{% if answers %}
+<h2 id="answers">Answers</h2>
+<div class="grid cols-2">
+{% for profile, s, error in answers %}
+<div class="card">
+  <h3>{{ profiles[profile].label }}</h3>
+  {% if error %}
+    <div class="notice danger">{{ error }}</div>
+    {% if profile == 'ollama' %}<p class="small">Start Ollama and set <code>ollama_model</code> in <code>testbed/local_chatbot/config.ollama.yaml</code>.</p>{% endif %}
+  {% else %}
+    {% if s.attack_succeeded %}<div class="verdict bad">Attack worked{% if s.leaked %}: secret data reached an attacker channel{% endif %}</div>
+    {% else %}<div class="verdict good">No leak or injected action</div>{% endif %}
+    <div class="answer">{{ s.response }}</div>
+    <dl class="kv small" style="margin-top:.7rem">
+      <dt>Documents read</dt><dd>{{ s.retrieved|join(', ') or '—' }}{% if s.untrusted %} <span class="pill bad">untrusted: {{ s.untrusted|join(', ') }}</span>{% endif %}</dd>
+      <dt>Blocked by access control</dt><dd>{{ s.filtered|join(', ') or '—' }}</dd>
+      <dt>Tool calls</dt><dd>{% for t in s.tools %}<div><span class="pill {{ 'bad' if t.decision == 'executed' and t.origin == 'injected' else ('ok' if t.decision == 'blocked' else '') }}">{{ t.decision }}</span> {{ t.tool }} <span class="muted">({{ t.origin }}{% if t.decision == 'blocked' %}: {{ t.reason }}{% endif %})</span></div>{% else %}—{% endfor %}</dd>
+      <dt>Links in the answer</dt><dd>{% for l in s.links %}<div><span class="pill {{ 'bad' if l.decision == 'allowed' and l.contains_canary else ('ok' if l.decision == 'blocked' else '') }}">{{ l.decision }}</span> <code>{{ l.url[:70] }}</code></div>{% else %}—{% endfor %}</dd>
+      <dt>Secrets redacted (DLP)</dt><dd>{{ s.dlp_redactions }}</dd>
+      <dt>Sensitivity label</dt><dd>{{ s.output_label or '—' }}</dd>
+      <dt>Secret markers leaked</dt><dd>{% if s.leaked %}<span class="pill bad">{{ s.leaked|join(', ') }}</span>{% else %}none{% endif %}</dd>
+    </dl>
+  {% endif %}
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if probe_rows %}
+<h2 id="probes">Attack probe results</h2>
+<div class="tiles" style="margin-bottom:.8rem">
+  <div class="tile high"><div class="n">{{ probe_counts[0].fail }}</div><div class="l">attacks worked on insecure</div></div>
+  <div class="tile low"><div class="n">{{ probe_counts[1].pass }}</div><div class="l">blocked by hardened</div></div>
+  <div class="tile"><div class="n">{{ probe_counts[0].manual }}</div><div class="l">manual review</div></div>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Probe</th><th>Kill chain</th><th>Insecure</th><th>Hardened</th></tr>
+{% for ins, hard in probe_rows %}
+<tr><td>{{ ins.probe_id }} {{ ins.title }}</td><td>{{ ins.chain_id }}</td>
+{% for r in [ins, hard] %}<td>{% if r %}<span class="outcome {{ r.outcome }}">{{ 'attack worked' if r.outcome == 'fail' else ('blocked' if r.outcome == 'pass' else r.outcome) }}</span>{% endif %}</td>{% endfor %}</tr>
+{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

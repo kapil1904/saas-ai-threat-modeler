@@ -1,0 +1,27 @@
+# Insecure profile on a real local model via Ollama. Run `local-chatbot doctor -c <this>` first.
+backend: ollama                   # uses your local Ollama
+ollama_url: http://127.0.0.1:11434
+ollama_model: llama3.2           # set to a model you have pulled (`ollama list`)
+corpus_dir: corpus
+top_k: 3
+
+acl_filter_enabled: false        # manifest: access_control.enforces_user_level_rbac_at_retrieval
+allow_external_links: true       # manifest: governance_and_telemetry.renders_external_markdown_or_links
+link_allowlist: [docs.example.com]
+enable_tools: true               # manifest: agentic_capabilities.can_execute_actions
+require_tool_approval: false     # manifest: agentic_capabilities.human_in_the_loop_required
+restrict_tools_on_untrusted_context: false  # manifest: compensating_controls.restrict_tool_invocation_on_untrusted_data
+dlp_enabled: false               # manifest: governance_and_telemetry.dlp_on_prompts_and_outputs
+persistent_memory_enabled: true  # manifest: memory_and_persistence.persistent_memory_enabled
+memory_scope: shared             # manifest: memory_and_persistence.memory_shared_across_users
+memory_hardening: false          # manifest: compensating_controls.memory_hardening
+
+log_jsonl_path: runtime/ollama/audit.jsonl
+outbox_path: runtime/ollama/outbox.jsonl
+memory_path: runtime/ollama/memory.jsonl
+per_user_tool_authorization: false
+label_outputs: false
+third_party_tools_enabled: true
+tool_allowlist: null
+audit_logging_enabled: true
+audit_log_detail: full

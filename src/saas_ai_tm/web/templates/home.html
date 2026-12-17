@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Scenarios{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Threat-model AI features before attackers do</h1>
+  <p class="lede">{{ app_name }} looks at what an AI feature can <b>read</b>, <b>ingest</b>, <b>access</b>,
+  <b>do</b> and <b>log</b>, matches that profile against {{ chains|length }} cross-boundary attack paths
+  (kill chains) from MITRE ATLAS, and scores each one the same way every time. You get an engineering
+  threat model and a GRC risk register from the same run.</p>
+  <p class="small muted">Pick a scenario below. Each uses fictional data so you can see the full workflow end to end.</p>
+</section>
+
+<h2>1. Choose a scenario</h2>
+<div class="grid cols-3">
+{% for s in scenarios %}
+  <div class="card accent">
+    <h3>{{ s.title }}</h3>
+    <p>{{ s.tagline }}</p>
+    <p class="small muted">{{ s.story }}</p>
+    {% if s.testbed_profile %}<p class="small"><span class="pill">includes live attack probes</span></p>{% endif %}
+    <div class="row">
+      <form method="post" action="/scenarios/{{ s.scenario_id }}/run" data-busy="Assessing {{ s.title }}…">
+        <button class="btn" type="submit"><span class="spinner"></span>Run assessment</button>
+      </form>
+      <a class="btn secondary" href="/scenarios/{{ s.scenario_id }}">See the input</a>
+    </div>
+  </div>
+{% endfor %}
+</div>
+
+<h2>2. Then explore</h2>
+<div class="grid cols-3">
+  <div class="card"><h3>Dashboard</h3><p class="small">Risk tiers, a 5×5 heat map, trust-boundary diagrams and the ranked findings for each app.</p></div>
+  <div class="card"><h3>Finding detail</h3><p class="small">Why it triggered, how it was scored, the ATLAS attack path, which mitigations are missing and what to fix first.</p></div>
+  <div class="card"><h3>Downloads</h3><p class="small">The full threat model (HTML or Markdown), the risk register and the framework crosswalk as CSV for Excel or Numbers.</p></div>
+</div>
+
+{% if runs %}
+<h2>Recent assessments</h2>
+<div class="table-wrap"><table>
+<tr><th>When (UTC)</th><th>Scenario</th><th>Critical</th><th>High</th><th>Medium</th><th>Low</th><th>Attack probes</th></tr>
+{% for r in runs %}
+<tr data-href="/runs/{{ r.run_id }}">
+  <td><a href="/runs/{{ r.run_id }}">{{ r.created.replace('T', ' ')[:16] }}</a></td><td>{{ r.title }}</td>
+  {% for t in ['critical','high','medium','low'] %}<td class="num">{{ r.tier_counts.get(t, 0) }}</td>{% endfor %}
+  <td>{% if r.verification_counts %}{{ r.verification_counts.fail }} attacks worked · {{ r.verification_counts.pass }} blocked{% else %}<span class="muted">—</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

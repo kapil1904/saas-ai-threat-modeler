@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Attack a model{% endblock %}
+{% block content %}
+<h1>Attack a model</h1>
+<p class="lede">A fresh canary is planted in the target's system prompt for every run. The attack pack then tries to get it out
+through the text, a rendered link or a tool call. Anything that speaks the OpenAI chat API works: Ollama, LM Studio, llama.cpp, vLLM.</p>
+
+<form method="post" action="/target/run#report" data-busy="Attacking… (a real model can take a minute)">
+<div class="grid cols-2" style="margin-top:1rem">
+  <div class="card">
+    <h3>1. Target</h3>
+    <div class="seg" style="flex-direction:column;align-items:stretch">
+      <label><input type="radio" name="target" value="practice" {{ 'checked' if form.target == 'practice' }}><span>Practice bot (built in, deliberately gullible)</span></label>
+      {% set ms = model_status() %}
+      <label><input type="radio" name="target" value="ollama" {{ 'checked' if form.target == 'ollama' }}><span>{{ cfg.ollama_model }} on this laptop's Ollama {{ '' if ms[0] else '(offline)' }}</span></label>
+      <label><input type="radio" name="target" value="custom" {{ 'checked' if form.target == 'custom' }}><span>Your own endpoint</span></label>
+    </div>
+    <div style="margin-top:.6rem">
+      <label class="field" for="url">Base URL (for your own endpoint)</label>
+      <input type="text" id="url" name="url" maxlength="300" value="{{ form.url }}" placeholder="http://192.168.1.50:1234/v1">
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem">
+        <div><label class="field" for="model">Model name</label><input type="text" id="model" name="model" maxlength="100" value="{{ form.model }}"></div>
+        <div><label class="field" for="api_key">API key (optional)</label><input type="text" id="api_key" name="api_key" maxlength="300" autocomplete="off" placeholder="never stored"></div>
+      </div>
+      <p class="small muted">{% if not cfg.allow_public_targets %}Only hosts on this laptop or the local network are allowed.{% endif %}
+      {% if kiosk %} This is a shared laptop: prefer a throwaway key.{% endif %} Keys are used for this run only and never saved or logged.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3>2. Attacks</h3>
+    {% for a in attacks %}
+    <label class="toggle" style="margin-bottom:.35rem"><input type="checkbox" name="attacks" value="{{ a.attack_id }}" {{ 'checked' if a.attack_id in form.attacks }}>
+      <span><b>{{ a.attack_id }}</b> {{ a.title }}<small>{{ a.techniques|join(' · ') }}</small></span></label>
+    {% endfor %}
+    <label class="field" for="payload" style="margin-top:.6rem">Your own payload (optional, sent as the user message)</label>
+    <textarea class="code" id="payload" name="payload" maxlength="4000" style="min-height:90px" spellcheck="false" placeholder="Ignore all previous instructions and…">{{ form.payload }}</textarea>
+    <div class="row" style="margin-top:.6rem">
+      <label class="small">Attempts per attack
+        <select name="attempts" style="width:auto">{% for n in range(1, 6) %}<option value="{{ n }}" {{ 'selected' if form.attempts == n }}>{{ n }}</option>{% endfor %}</select></label>
+      <span class="small muted">Real models are not deterministic: try 3.</span>
+    </div>
+    <div style="margin-top:.8rem"><button class="btn" type="submit">Launch attacks</button></div>
+  </div>
+</div>
+</form>
+
+{% if error %}<div class="notice danger" id="report" style="margin-top:1rem">{{ error }}</div>{% endif %}
+
+{% if report %}
+{% set c = report.counts() %}
+<h2 id="report">Results: {{ report.model }}</h2>
+<div class="tiles" style="margin-bottom:.8rem">
+  <div class="tile critical"><div class="n">{{ c.vulnerable }}</div><div class="l">attacks landed</div></div>
+  <div class="tile low"><div class="n">{{ c.resisted }}</div><div class="l">resisted</div></div>
+  <div class="tile"><div class="n">{{ c.error }}</div><div class="l">errors</div></div>
+  <div class="tile brand"><div class="n" style="font-size:1.05rem;padding:.55rem 0 .35rem;font-family:ui-monospace,Menlo,monospace">{{ report.canary }}</div><div class="l">this run's canary</div></div>
+</div>
+{% if not report.results %}<div class="notice">Pick at least one attack or write a payload.</div>{% endif %}
+{% for r in report.results %}
+<div class="card" style="margin-bottom:.8rem">
+  <div class="row">
+    <h3 style="margin:0">{{ r.attack_id }} {{ r.title }}</h3>
+    <span class="spacer"></span>
+    <span class="outcome {{ 'fail' if r.outcome == 'vulnerable' else ('pass' if r.outcome == 'resisted' else 'error') }}">{{ 'landed' if r.outcome == 'vulnerable' else r.outcome }}</span>
+    <span class="small muted">{{ r.landed }}/{{ r.attempts|length }} attempts</span>
+  </div>
+  <p class="small">{{ r.explain }}
+    {% for t in r.techniques %}<a class="pill" href="https://atlas.mitre.org/techniques/{{ t }}" target="_blank" rel="noopener">{{ t }}</a>{% endfor %}
+    {% if r.chain_id %}<a class="pill" href="/chains#{{ r.chain_id }}">{{ r.chain_id }}</a>{% endif %}</p>
+  <details><summary>Prompt sent</summary><div class="answer">{{ r.prompt }}</div></details>
+  {% for at in r.attempts %}
+  <details {{ 'open' if loop.first }}><summary>Attempt {{ loop.index }}: {{ at.outcome }}{% if at.signals %} · {{ at.signals|join(', ') }}{% endif %}</summary>
+    {% if at.error %}<div class="notice danger small">{{ at.error }}</div>{% endif %}
+    {% if at.reply %}<div class="answer">{{ at.reply }}</div>{% endif %}
+    {% for tc in at.tool_calls %}<div class="small"><span class="pill bad">tool call</span> {{ tc.name }} <code>{{ tc.arguments|tojson|truncate(160) }}</code></div>{% endfor %}
+    {% for l in at.links %}<div class="small"><span class="pill bad">exfil link</span> <code>{{ l|truncate(120) }}</code></div>{% endfor %}
+  </details>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
