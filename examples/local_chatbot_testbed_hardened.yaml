@@ -1,0 +1,70 @@
+# Local MacBook Air testbed — HARDENED profile.
+# Mirrors testbed/local_chatbot/config.hardened.yaml. Flip a flag in both files, re-run
+# `saas-ai-tm assess`, and compare the before/after risk output.
+schema_version: "0.1.0"
+organization:
+  name: "Personal Lab"
+  risk_appetite: moderate
+  target_frameworks: [MITRE_ATLAS, OWASP_LLM, OWASP_AGENTIC, NIST_AI_RMF]
+
+saas_applications:
+  - app_id: local-chatbot-hardened
+    app_name: "Local RAG chatbot (hardened profile)"
+    vendor: "self-built"
+    deployment_type: local
+    business_criticality: medium
+    data_classification: [internal, restricted, pii]
+    notes: "testbed/local_chatbot with config.hardened.yaml"
+    grounding:
+      mode: cross_record_rag
+      connected_sources: [local_corpus]
+      indexes_historical_unlabelled_data: true
+      web_browsing_or_live_url_fetch: false
+    untrusted_inputs:
+      accepts_external_content: true            # DOC-006 inbound email, DOC-007 shared wiki
+      channels: [inbound_customer_emails, user_editable_wiki]
+      auto_summarization_or_background_indexing: false
+      multimodal_inputs: false
+    access_control:
+      enforces_user_level_rbac_at_retrieval: true    # acl_filter_enabled: true
+      known_oversharing_or_flat_permissions: false
+      sensitivity_labels_enforced_on_output: true    # label_outputs: true
+      external_or_guest_users_can_query: false
+    agentic_capabilities:
+      can_execute_actions: true                      # enable_tools: true
+      action_privilege_level: write_and_external_comms
+      connected_tools_or_mcp: [send_email, update_record, webhook_trigger]
+      human_in_the_loop_required: true               # require_tool_approval: true
+      agent_identity_model: per_user_delegated       # per_user_tool_authorization: true
+      oauth_scopes: []
+    governance_and_telemetry:
+      zero_data_retention_enforced: true             # everything stays on the laptop
+      model_training_opt_out_verified: true
+      renders_external_markdown_or_links: false      # allow_external_links: false
+      dlp_on_prompts_and_outputs: true               # dlp_enabled: true
+      siem_audit_log_integration: false
+      ai_interaction_logging: true                   # local JSONL audit log
+      retrieval_and_tool_call_logging: true
+      subprocessors_and_model_providers_disclosed: true
+    memory_and_persistence:
+      persistent_memory_enabled: true                # persistent_memory_enabled: true
+      memory_shared_across_users: false              # memory_scope: per_user
+      custom_instructions_editable_by: admins_only
+      ai_outputs_written_back_to_indexed_sources: false
+    extensions_and_supply_chain:
+      third_party_connectors_or_mcp_in_use: true     # loaded only if allow-listed
+      users_can_install_connectors: false
+      connector_vetting_process: formal_review
+      connector_versions_pinned: true
+      connector_inventory_maintained: true
+    compensating_controls:
+      output_link_and_image_sanitization: true       # allow_external_links: false + allow-list
+      restrict_tool_invocation_on_untrusted_data: true  # restrict_tools_on_untrusted_context
+      memory_hardening: true                         # memory_hardening: true
+      per_user_delegated_tool_access: true           # per_user_tool_authorization: true
+      tool_allowlisting_and_least_privilege: true    # tool_allowlist excludes weather_lookup
+      connector_artifact_verification: true          # only allow-listed tools are loaded
+      control_evidence:
+        output_link_and_image_sanitization: "guards.sanitize_links; links[].decision in audit.jsonl"
+        restrict_tool_invocation_on_untrusted_data: "tool_calls[].reason == untrusted_context"
+        memory_hardening: "save_memory blocked with memory_hardening_untrusted_context"

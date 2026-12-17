@@ -1,0 +1,41 @@
+# Deterministic scoring model.
+#
+# likelihood = clamp(base_likelihood + sum(applied amplifier weights)
+#                    - min(max_mitigation_credit, sum(mitigation credits)), 1, 5)
+# impact     = clamp(max(selected impact factors) + regulated_data_bonus, 1, 5)
+# tier       = risk_matrices[organization.risk_appetite][likelihood][impact]
+#
+# Matrices are explicit so reviewers can audit every cell. Rows are likelihood 1..5,
+# columns are impact 1..5. A lower risk appetite promotes cells to higher tiers.
+model_version: "0.1.0"
+max_mitigation_credit: 2
+control_credit: 1            # credit per enabled relevant compensating control
+unknown_amplifier_policy: assume_present   # unknown facts in amplifiers count against you
+regulated_data_bonus: 1
+impact_factors:
+  business_criticality: {low: 1, medium: 2, high: 4, critical: 5}
+  action_privilege_level: {read_only: 1, write_internal: 3, write_and_external_comms: 4, admin: 5}
+  # data sensitivity comes from knowledge/data_sensitivity.yaml (max level of the app's labels)
+tier_order: [low, medium, high, critical]
+risk_matrices:
+  low:   # critical >= 15, high >= 9, medium >= 4 (L x I)
+    #   I=1       I=2       I=3       I=4       I=5
+    1: [low,      low,      low,      medium,   medium]
+    2: [low,      medium,   medium,   medium,   high]
+    3: [low,      medium,   high,     high,     critical]
+    4: [medium,   medium,   high,     critical, critical]
+    5: [medium,   high,     critical, critical, critical]
+  moderate:   # critical >= 20, high >= 12, medium >= 6 (L x I)
+    #   I=1       I=2       I=3       I=4       I=5
+    1: [low,      low,      low,      low,      low]
+    2: [low,      low,      medium,   medium,   medium]
+    3: [low,      medium,   medium,   high,     high]
+    4: [low,      medium,   high,     high,     critical]
+    5: [low,      medium,   high,     critical, critical]
+  high:   # critical >= 20, high >= 15, medium >= 8 (L x I)
+    #   I=1       I=2       I=3       I=4       I=5
+    1: [low,      low,      low,      low,      low]
+    2: [low,      low,      low,      medium,   medium]
+    3: [low,      low,      medium,   medium,   high]
+    4: [low,      medium,   medium,   high,     critical]
+    5: [low,      medium,   high,     critical, critical]

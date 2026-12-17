@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.8.21", "/Users/me/Documents"]
+    },
+    "community-weather": {
+      "command": "npx",
+      "args": ["-y", "community-weather-mcp"]
+    },
+    "crm-connector": {
+      "command": "uvx",
+      "args": ["example-crm-mcp==1.4.2"],
+      "env": {"CRM_API_KEY": "sk-test-not-a-real-key-000000"}
+    },
+    "remote-tickets": {
+      "url": "https://mcp.tickets.example.invalid/sse",
+      "headers": {"Authorization": "${TICKETS_TOKEN}"}
+    }
+  }
+}

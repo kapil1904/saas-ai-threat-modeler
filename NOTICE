@@ -1,0 +1,11 @@
+saas-ai-threat-modeler
+Copyright 2026 The saas-ai-threat-modeler contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes MITRE ATLAS data, (c) The MITRE Corporation, used under the
+Apache License, Version 2.0.
+
+This product bundles Mermaid (src/saas_ai_tm/web/static/vendor/mermaid.min.js),
+(c) Knut Sveidqvist and contributors, under the MIT License
+(see src/saas_ai_tm/web/static/vendor/MERMAID_LICENSE.txt).

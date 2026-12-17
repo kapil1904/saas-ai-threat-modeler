@@ -1,0 +1,61 @@
+# Governance framework catalogue. Kill chains reference these IDs; titles are short
+# paraphrases written for this project (not the frameworks' official text).
+# `saas-ai-tm validate-knowledge` fails on any mapping ID not listed here.
+catalogue_version: "0.1.0"
+frameworks:
+  owasp_llm:
+    name: OWASP Top 10 for LLM Applications
+    edition: "2026"
+    url: https://genai.owasp.org/llm-top-10/
+    items:
+      "LLM01:2026": Prompt Injection
+      "LLM02:2026": Sensitive Information Disclosure
+      "LLM03:2026": Excessive Agency
+      "LLM04:2026": Supply Chain
+      "LLM05:2026": Data and Model Poisoning
+      "LLM06:2026": Unbounded Consumption
+      "LLM07:2026": Misinformation
+      "LLM08:2026": Hidden Context Exposure
+      "LLM09:2026": Vector and Embedding Weaknesses
+      "LLM10:2026": Improper Output Handling
+  owasp_agentic:
+    name: OWASP Top 10 for Agentic Applications
+    edition: "2026"
+    url: https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+    items:
+      ASI01: Agent Goal Hijack
+      ASI02: Tool Misuse
+      ASI03: Identity & Privilege Abuse
+      ASI04: Agentic Supply Chain Vulnerabilities
+      ASI05: Unexpected Code Execution
+      ASI06: Memory & Context Poisoning
+      ASI07: Insecure Inter-Agent Communication
+      ASI08: Cascading Failures
+      ASI09: Human-Agent Trust Exploitation
+      ASI10: Rogue Agents
+  nist_ai_rmf:
+    name: NIST AI Risk Management Framework
+    edition: "1.0 (NIST AI 100-1)"
+    url: https://airc.nist.gov/airmf-resources/airmf/5-sec-core/
+    items:
+      "GOVERN 1.4": Transparent risk-management policies and controls set by risk priority
+      "GOVERN 1.5": Ongoing monitoring and periodic review of the risk process
+      "GOVERN 1.6": Inventory of AI systems
+      "GOVERN 2.2": AI risk-management training for staff and partners
+      "GOVERN 3.2": Roles and responsibilities for human-AI configurations and oversight
+      "GOVERN 6.1": Policies for risks from third-party entities
+      "GOVERN 6.2": Contingency processes for third-party failures and incidents
+      "MAP 3.5": Human oversight processes defined and documented
+      "MAP 4.1": Technology and legal risks of components, including third-party, mapped
+      "MAP 4.2": Internal controls for system components identified and documented
+      "MEASURE 2.4": Functionality and behaviour monitored in production
+      "MEASURE 2.6": Safety evaluated; system fails safely
+      "MEASURE 2.7": Security and resilience evaluated and documented
+      "MEASURE 2.8": Transparency and accountability risks examined
+      "MEASURE 2.10": Privacy risk examined and documented
+      "MEASURE 3.1": Existing, unanticipated and emergent risks tracked
+      "MANAGE 1.3": Responses to high-priority risks planned and documented
+      "MANAGE 2.3": Procedures to respond to and recover from newly identified risks
+      "MANAGE 2.4": Mechanisms to disengage or deactivate misbehaving systems
+      "MANAGE 3.1": Third-party AI risks monitored with documented controls
+      "MANAGE 4.1": Post-deployment monitoring including incident response

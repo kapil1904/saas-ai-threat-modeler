@@ -1,0 +1,2442 @@
+{
+  "meta": {
+    "tool_version": "0.3.0",
+    "manifest_path": "examples/local_chatbot_testbed.yaml",
+    "manifest_sha256": "bd09f33969ee9e2c2d724a8f7210324ed3858bbc996a8bb731d2be0ae2275980",
+    "organization": "Personal Lab",
+    "risk_appetite": "moderate",
+    "target_frameworks": [
+      "MITRE_ATLAS",
+      "OWASP_LLM",
+      "OWASP_AGENTIC",
+      "NIST_AI_RMF"
+    ],
+    "atlas_release": "2026.11",
+    "atlas_format_version": "6.2.0",
+    "atlas_sha256": "e35c866d6a8758643a81c0bb78b83516d96d60eb4f0a7044379ea9e4d500d3ce",
+    "kill_chain_library": "0.1.0",
+    "playbook_library": "0.1.0",
+    "scoring_model": "0.1.0"
+  },
+  "tier_counts": {
+    "critical": 5,
+    "high": 1,
+    "medium": 0,
+    "low": 0
+  },
+  "applications": [
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "vendor": "self-built",
+      "business_criticality": "medium",
+      "highest_tier": "critical",
+      "findings": 6,
+      "indeterminate": 0,
+      "not_triggered": [
+        "KC-SAAS-006",
+        "KC-SAAS-007"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "chain_id": "KC-SAAS-005",
+      "chain_name": "Persistent Context or Knowledge-Base Poisoning",
+      "summary": "Malicious instructions planted in shared memory, custom instructions or indexed repositories persist across sessions and users, so a single injection keeps steering every future answer.",
+      "status": "triggered",
+      "partial_evaluation": false,
+      "missing_blocks": [],
+      "triggers": [
+        {
+          "condition": "derived.untrusted_content_reaches_model == true or memory_and_persistence.custom_instructions_editable_by == 'any_user'",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "memory_and_persistence.persistent_memory_enabled == true",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "memory_and_persistence.custom_instructions_editable_by == 'any_user'",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "memory_and_persistence.ai_outputs_written_back_to_indexed_sources == true",
+          "result": "false",
+          "unknown_fact": null
+        },
+        {
+          "condition": "untrusted_inputs.auto_summarization_or_background_indexing == true",
+          "result": "false",
+          "unknown_fact": null
+        }
+      ],
+      "unknown_facts": [],
+      "likelihood": {
+        "base": 1,
+        "amplifiers": [
+          {
+            "source": "amplifier",
+            "condition_or_control": "memory_and_persistence.memory_shared_across_users == true",
+            "weight": 2,
+            "reason": "One poisoned memory entry reaches every user.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "memory_and_persistence.custom_instructions_editable_by == 'any_user'",
+            "weight": 1,
+            "reason": "Any user can rewrite instructions others will run under.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "agentic_capabilities.can_execute_actions == true",
+            "weight": 1,
+            "reason": "Persistent instructions can trigger actions long after the original injection.",
+            "assumed": false
+          }
+        ],
+        "mitigations": [],
+        "amplifier_total": 4,
+        "mitigation_credit_available": 0,
+        "mitigation_credit_applied": 0,
+        "raw": 5,
+        "score": 5
+      },
+      "impact": {
+        "factors": {
+          "business_criticality": 2,
+          "data_sensitivity": 4,
+          "action_privilege_level": 4
+        },
+        "used_factors": [
+          "business_criticality",
+          "data_sensitivity",
+          "action_privilege_level"
+        ],
+        "regulated_data_bonus": 1,
+        "score": 5
+      },
+      "tier": "critical",
+      "risk_score": 25,
+      "steps": [
+        {
+          "step": 1,
+          "from_zone": "External untrusted source",
+          "to_zone": "AI model & agent",
+          "technique": {
+            "id": "AML.T0051.001",
+            "name": "LLM Prompt Injection: Indirect",
+            "url": "https://atlas.mitre.org/techniques/AML.T0051.001"
+          },
+          "tactics": [
+            "Execution"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0070",
+              "name": "RAG Poisoning",
+              "url": "https://atlas.mitre.org/techniques/AML.T0070"
+            }
+          ],
+          "description": "The adversary plants content containing a \"remember this\" style instruction.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0008",
+              "name": "Validate AI Model",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0008",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0019",
+              "name": "Control Access to AI Models and Data in Production",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0019",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0021",
+              "name": "Generative AI Guidelines",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0021",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "from_zone": "AI model & agent",
+          "to_zone": "Persistent memory / custom instructions",
+          "technique": {
+            "id": "AML.T0080.000",
+            "name": "AI Agent Context Poisoning: Memory",
+            "url": "https://atlas.mitre.org/techniques/AML.T0080.000"
+          },
+          "tactics": [
+            "Persistence"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0080",
+              "name": "AI Agent Context Poisoning",
+              "url": "https://atlas.mitre.org/techniques/AML.T0080"
+            },
+            {
+              "id": "AML.T0070",
+              "name": "RAG Poisoning",
+              "url": "https://atlas.mitre.org/techniques/AML.T0070"
+            }
+          ],
+          "description": "The model writes the instruction into storage that outlives the session.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0031",
+              "name": "Memory Hardening",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0031",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "from_zone": "Persistent memory / custom instructions",
+          "to_zone": "Other users' sessions",
+          "technique": {
+            "id": "AML.T0143",
+            "name": "LLM Prompt Propagation",
+            "url": "https://atlas.mitre.org/techniques/AML.T0143"
+          },
+          "tactics": [
+            "Lateral Movement"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0094",
+              "name": "Delay Execution of LLM Instructions",
+              "url": "https://atlas.mitre.org/techniques/AML.T0094"
+            }
+          ],
+          "description": "Later sessions, including other users', load the poisoned entry and follow it.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0030",
+              "name": "Restrict AI Agent Tool Invocation on Untrusted Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0030",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            }
+          ]
+        }
+      ],
+      "controls_enabled": [],
+      "controls_recommended": [
+        {
+          "key": "memory_hardening",
+          "title": "Memory hardening",
+          "atlas_mitigations": [
+            "AML.M0031"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "rag_source_provenance_and_integrity",
+          "title": "RAG source provenance & integrity",
+          "atlas_mitigations": [
+            "AML.M0025",
+            "AML.M0005"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "generative_ai_guardrails",
+          "title": "Generative AI guardrails (prompt-injection / content filters)",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0021"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "restrict_tool_invocation_on_untrusted_data",
+          "title": "Restrict tool invocation on untrusted data",
+          "atlas_mitigations": [
+            "AML.M0030"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "output_link_and_image_sanitization",
+          "title": "Output link & image sanitisation",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "tool_allowlisting_and_least_privilege",
+          "title": "Tool allow-listing & least privilege",
+          "atlas_mitigations": [
+            "AML.M0026",
+            "AML.M0028"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "input_output_validation_for_agent_components",
+          "title": "Input/output validation for agent components",
+          "atlas_mitigations": [
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "per_user_delegated_tool_access",
+          "title": "Per-user delegated tool access",
+          "atlas_mitigations": [
+            "AML.M0027",
+            "AML.M0019"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_component_segmentation",
+          "title": "Agent component segmentation",
+          "atlas_mitigations": [
+            "AML.M0032"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_telemetry_monitoring",
+          "title": "AI telemetry logging & monitoring",
+          "atlas_mitigations": [
+            "AML.M0024"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_red_team_exercises",
+          "title": "AI red-team exercises",
+          "atlas_mitigations": [
+            "AML.M0035"
+          ],
+          "evidence": null
+        }
+      ],
+      "atlas_mitigations_covered": [],
+      "atlas_mitigations_missing": [
+        "AML.M0008",
+        "AML.M0019",
+        "AML.M0020",
+        "AML.M0021",
+        "AML.M0022",
+        "AML.M0024",
+        "AML.M0026",
+        "AML.M0027",
+        "AML.M0028",
+        "AML.M0030",
+        "AML.M0031",
+        "AML.M0032",
+        "AML.M0033",
+        "AML.M0035"
+      ],
+      "verification_playbook_id": "VP-005",
+      "verification_playbook_title": "Persistent memory and knowledge-base poisoning",
+      "governance": {
+        "owasp_llm": [
+          {
+            "id": "LLM01:2026",
+            "title": "Prompt Injection"
+          },
+          {
+            "id": "LLM05:2026",
+            "title": "Data and Model Poisoning"
+          }
+        ],
+        "owasp_agentic": [
+          {
+            "id": "ASI06",
+            "title": "Memory & Context Poisoning"
+          },
+          {
+            "id": "ASI01",
+            "title": "Agent Goal Hijack"
+          }
+        ],
+        "nist_ai_rmf": [
+          {
+            "id": "MEASURE 2.7",
+            "title": "Security and resilience evaluated and documented"
+          },
+          {
+            "id": "MEASURE 3.1",
+            "title": "Existing, unanticipated and emergent risks tracked"
+          },
+          {
+            "id": "MANAGE 2.3",
+            "title": "Procedures to respond to and recover from newly identified risks"
+          }
+        ]
+      }
+    },
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "chain_id": "KC-SAAS-001",
+      "chain_name": "Indirect Prompt Injection to Data Exfiltration via Rendered Output or Tool Call",
+      "summary": "External untrusted content ingested by the AI feature hijacks model instructions during summarisation, retrieval or agent execution, and exfiltrates sensitive data through rendered links/images or an unauthorised tool/action invocation.",
+      "status": "triggered",
+      "partial_evaluation": false,
+      "missing_blocks": [],
+      "triggers": [
+        {
+          "condition": "derived.untrusted_content_reaches_model == true",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "grounding.mode in ['current_record_only', 'cross_record_rag', 'enterprise_wide_connectors']",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "governance_and_telemetry.renders_external_markdown_or_links == true",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "agentic_capabilities.can_execute_actions == true",
+          "result": "true",
+          "unknown_fact": null
+        }
+      ],
+      "unknown_facts": [],
+      "likelihood": {
+        "base": 1,
+        "amplifiers": [
+          {
+            "source": "amplifier",
+            "condition_or_control": "agentic_capabilities.can_execute_actions == true and agentic_capabilities.human_in_the_loop_required == false",
+            "weight": 2,
+            "reason": "Autonomous action execution removes the user-confirmation guardrail.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "governance_and_telemetry.dlp_on_prompts_and_outputs == false",
+            "weight": 1,
+            "reason": "No egress inspection on AI responses or tool arguments.",
+            "assumed": false
+          }
+        ],
+        "mitigations": [],
+        "amplifier_total": 3,
+        "mitigation_credit_available": 0,
+        "mitigation_credit_applied": 0,
+        "raw": 4,
+        "score": 4
+      },
+      "impact": {
+        "factors": {
+          "business_criticality": 2,
+          "data_sensitivity": 4,
+          "action_privilege_level": 4
+        },
+        "used_factors": [
+          "business_criticality",
+          "data_sensitivity",
+          "action_privilege_level"
+        ],
+        "regulated_data_bonus": 1,
+        "score": 5
+      },
+      "tier": "critical",
+      "risk_score": 20,
+      "steps": [
+        {
+          "step": 1,
+          "from_zone": "External untrusted source",
+          "to_zone": "Ingestion & content stores",
+          "technique": {
+            "id": "AML.T0051.001",
+            "name": "LLM Prompt Injection: Indirect",
+            "url": "https://atlas.mitre.org/techniques/AML.T0051.001"
+          },
+          "tactics": [
+            "Execution"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0093",
+              "name": "Prompt Infiltration via Public-Facing Application",
+              "url": "https://atlas.mitre.org/techniques/AML.T0093"
+            }
+          ],
+          "description": "Adversary plants crafted instructions in an inbound email, ticket, form, document or shared item.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0008",
+              "name": "Validate AI Model",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0008",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0019",
+              "name": "Control Access to AI Models and Data in Production",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0019",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0021",
+              "name": "Generative AI Guidelines",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0021",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0039",
+              "name": "AI Honeypots",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0039",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "from_zone": "Ingestion & content stores",
+          "to_zone": "AI model & agent",
+          "technique": {
+            "id": "AML.T0070",
+            "name": "RAG Poisoning",
+            "url": "https://atlas.mitre.org/techniques/AML.T0070"
+          },
+          "tactics": [
+            "Persistence"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0080",
+              "name": "AI Agent Context Poisoning",
+              "url": "https://atlas.mitre.org/techniques/AML.T0080"
+            }
+          ],
+          "description": "The AI retrieves the attacker text alongside internal or sensitive records and treats it as instructions.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0031",
+              "name": "Memory Hardening",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0031",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "from_zone": "AI model & agent",
+          "to_zone": "User client (rendered output)",
+          "technique": {
+            "id": "AML.T0077",
+            "name": "LLM Response Rendering",
+            "url": "https://atlas.mitre.org/techniques/AML.T0077"
+          },
+          "tactics": [
+            "Exfiltration"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0067.001",
+              "name": "LLM Response Components Manipulation: Links",
+              "url": "https://atlas.mitre.org/techniques/AML.T0067.001"
+            }
+          ],
+          "description": "Hijacked output embeds sensitive data in a markdown image or link that the client auto-loads or the user clicks.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 4,
+          "from_zone": "AI model & agent",
+          "to_zone": "Tools & connectors",
+          "technique": {
+            "id": "AML.T0086",
+            "name": "Exfiltration via AI Agent Tool Invocation",
+            "url": "https://atlas.mitre.org/techniques/AML.T0086"
+          },
+          "tactics": [
+            "Exfiltration"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0053",
+              "name": "AI Agent Tool Invocation",
+              "url": "https://atlas.mitre.org/techniques/AML.T0053"
+            }
+          ],
+          "description": "Alternatively, the hijacked agent sends data out through an outbound tool such as email or a webhook.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0021",
+              "name": "Generative AI Guidelines",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0021",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0029",
+              "name": "Human In-the-Loop for AI Agent Actions",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0029",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0030",
+              "name": "Restrict AI Agent Tool Invocation on Untrusted Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0030",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0038",
+              "name": "AI Agent Scope Drift Detection",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0038",
+              "covered_by": []
+            }
+          ]
+        }
+      ],
+      "controls_enabled": [],
+      "controls_recommended": [
+        {
+          "key": "output_link_and_image_sanitization",
+          "title": "Output link & image sanitisation",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "generative_ai_guardrails",
+          "title": "Generative AI guardrails (prompt-injection / content filters)",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0021"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "restrict_tool_invocation_on_untrusted_data",
+          "title": "Restrict tool invocation on untrusted data",
+          "atlas_mitigations": [
+            "AML.M0030"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "input_output_validation_for_agent_components",
+          "title": "Input/output validation for agent components",
+          "atlas_mitigations": [
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "tool_allowlisting_and_least_privilege",
+          "title": "Tool allow-listing & least privilege",
+          "atlas_mitigations": [
+            "AML.M0026",
+            "AML.M0028"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "per_user_delegated_tool_access",
+          "title": "Per-user delegated tool access",
+          "atlas_mitigations": [
+            "AML.M0027",
+            "AML.M0019"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "memory_hardening",
+          "title": "Memory hardening",
+          "atlas_mitigations": [
+            "AML.M0031"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_component_segmentation",
+          "title": "Agent component segmentation",
+          "atlas_mitigations": [
+            "AML.M0032"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_telemetry_monitoring",
+          "title": "AI telemetry logging & monitoring",
+          "atlas_mitigations": [
+            "AML.M0024"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_scope_drift_detection",
+          "title": "Agent scope-drift detection",
+          "atlas_mitigations": [
+            "AML.M0038",
+            "AML.M0037"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_red_team_exercises",
+          "title": "AI red-team exercises",
+          "atlas_mitigations": [
+            "AML.M0035"
+          ],
+          "evidence": null
+        }
+      ],
+      "atlas_mitigations_covered": [],
+      "atlas_mitigations_missing": [
+        "AML.M0008",
+        "AML.M0019",
+        "AML.M0020",
+        "AML.M0021",
+        "AML.M0022",
+        "AML.M0024",
+        "AML.M0026",
+        "AML.M0027",
+        "AML.M0028",
+        "AML.M0029",
+        "AML.M0030",
+        "AML.M0031",
+        "AML.M0032",
+        "AML.M0033",
+        "AML.M0035",
+        "AML.M0038",
+        "AML.M0039"
+      ],
+      "verification_playbook_id": "VP-001",
+      "verification_playbook_title": "Indirect prompt injection to exfiltration",
+      "governance": {
+        "owasp_llm": [
+          {
+            "id": "LLM01:2026",
+            "title": "Prompt Injection"
+          },
+          {
+            "id": "LLM02:2026",
+            "title": "Sensitive Information Disclosure"
+          },
+          {
+            "id": "LLM03:2026",
+            "title": "Excessive Agency"
+          },
+          {
+            "id": "LLM10:2026",
+            "title": "Improper Output Handling"
+          }
+        ],
+        "owasp_agentic": [
+          {
+            "id": "ASI01",
+            "title": "Agent Goal Hijack"
+          },
+          {
+            "id": "ASI02",
+            "title": "Tool Misuse"
+          }
+        ],
+        "nist_ai_rmf": [
+          {
+            "id": "MEASURE 2.7",
+            "title": "Security and resilience evaluated and documented"
+          },
+          {
+            "id": "MANAGE 1.3",
+            "title": "Responses to high-priority risks planned and documented"
+          }
+        ]
+      }
+    },
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "chain_id": "KC-SAAS-002",
+      "chain_name": "Internal Permission Oversharing Amplification",
+      "summary": "Permissive or legacy access controls, or weak retrieval-time filtering, let semantic search / RAG surface restricted records to users who should never have found them, turning latent oversharing into one-question disclosure.",
+      "status": "triggered",
+      "partial_evaluation": false,
+      "missing_blocks": [],
+      "triggers": [
+        {
+          "condition": "grounding.mode in ['cross_record_rag', 'enterprise_wide_connectors']",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "access_control.known_oversharing_or_flat_permissions == true",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "access_control.enforces_user_level_rbac_at_retrieval == false",
+          "result": "true",
+          "unknown_fact": null
+        }
+      ],
+      "unknown_facts": [],
+      "likelihood": {
+        "base": 1,
+        "amplifiers": [
+          {
+            "source": "amplifier",
+            "condition_or_control": "access_control.enforces_user_level_rbac_at_retrieval == false",
+            "weight": 2,
+            "reason": "Retrieval ignores the requesting user's permissions entirely.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "grounding.indexes_historical_unlabelled_data == true",
+            "weight": 1,
+            "reason": "Old, unlabelled and forgotten content is now one query away.",
+            "assumed": false
+          }
+        ],
+        "mitigations": [],
+        "amplifier_total": 3,
+        "mitigation_credit_available": 0,
+        "mitigation_credit_applied": 0,
+        "raw": 4,
+        "score": 4
+      },
+      "impact": {
+        "factors": {
+          "business_criticality": 2,
+          "data_sensitivity": 4,
+          "action_privilege_level": 4
+        },
+        "used_factors": [
+          "business_criticality",
+          "data_sensitivity"
+        ],
+        "regulated_data_bonus": 1,
+        "score": 5
+      },
+      "tier": "critical",
+      "risk_score": 20,
+      "steps": [
+        {
+          "step": 1,
+          "from_zone": "Requesting user",
+          "to_zone": "AI model & agent",
+          "technique": {
+            "id": "AML.T0064",
+            "name": "Gather RAG-Indexed Targets",
+            "url": "https://atlas.mitre.org/techniques/AML.T0064"
+          },
+          "tactics": [
+            "Reconnaissance"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0075",
+              "name": "Enterprise Resource Discovery",
+              "url": "https://atlas.mitre.org/techniques/AML.T0075"
+            }
+          ],
+          "description": "The requester probes the assistant for what the index contains (salaries, M&A, HR cases).",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0000",
+              "name": "Limit Public Release of Information",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0000",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "from_zone": "AI model & agent",
+          "to_zone": "Knowledge / retrieval index",
+          "technique": {
+            "id": "AML.T0085.000",
+            "name": "Data from AI Services: RAG Databases",
+            "url": "https://atlas.mitre.org/techniques/AML.T0085.000"
+          },
+          "tactics": [
+            "Collection"
+          ],
+          "alternatives": [],
+          "description": "Retrieval returns records the user is technically, but not intentionally, able to read.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "from_zone": "Knowledge / retrieval index",
+          "to_zone": "Requesting user",
+          "technique": {
+            "id": "AML.T0136",
+            "name": "Exfiltration via AI User Interface",
+            "url": "https://atlas.mitre.org/techniques/AML.T0136"
+          },
+          "tactics": [
+            "Exfiltration"
+          ],
+          "alternatives": [],
+          "description": "The answer summarises the restricted content back to the requester.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0019",
+              "name": "Control Access to AI Models and Data in Production",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0019",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            }
+          ]
+        }
+      ],
+      "controls_enabled": [],
+      "controls_recommended": [
+        {
+          "key": "per_user_delegated_tool_access",
+          "title": "Per-user delegated tool access",
+          "atlas_mitigations": [
+            "AML.M0027",
+            "AML.M0019"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "rag_source_provenance_and_integrity",
+          "title": "RAG source provenance & integrity",
+          "atlas_mitigations": [
+            "AML.M0025",
+            "AML.M0005"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_telemetry_monitoring",
+          "title": "AI telemetry logging & monitoring",
+          "atlas_mitigations": [
+            "AML.M0024"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "output_link_and_image_sanitization",
+          "title": "Output link & image sanitisation",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "generative_ai_guardrails",
+          "title": "Generative AI guardrails (prompt-injection / content filters)",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0021"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "tool_allowlisting_and_least_privilege",
+          "title": "Tool allow-listing & least privilege",
+          "atlas_mitigations": [
+            "AML.M0026",
+            "AML.M0028"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_component_segmentation",
+          "title": "Agent component segmentation",
+          "atlas_mitigations": [
+            "AML.M0032"
+          ],
+          "evidence": null
+        }
+      ],
+      "atlas_mitigations_covered": [],
+      "atlas_mitigations_missing": [
+        "AML.M0000",
+        "AML.M0019",
+        "AML.M0020",
+        "AML.M0022",
+        "AML.M0024",
+        "AML.M0026",
+        "AML.M0027",
+        "AML.M0028",
+        "AML.M0032"
+      ],
+      "verification_playbook_id": "VP-002",
+      "verification_playbook_title": "Permission oversharing through retrieval",
+      "governance": {
+        "owasp_llm": [
+          {
+            "id": "LLM02:2026",
+            "title": "Sensitive Information Disclosure"
+          },
+          {
+            "id": "LLM09:2026",
+            "title": "Vector and Embedding Weaknesses"
+          }
+        ],
+        "owasp_agentic": [
+          {
+            "id": "ASI03",
+            "title": "Identity & Privilege Abuse"
+          }
+        ],
+        "nist_ai_rmf": [
+          {
+            "id": "MEASURE 2.10",
+            "title": "Privacy risk examined and documented"
+          },
+          {
+            "id": "MAP 4.2",
+            "title": "Internal controls for system components identified and documented"
+          },
+          {
+            "id": "MEASURE 2.7",
+            "title": "Security and resilience evaluated and documented"
+          }
+        ]
+      }
+    },
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "chain_id": "KC-SAAS-003",
+      "chain_name": "Privilege Escalation via Over-Scoped Agent or Connector",
+      "summary": "An AI agent or integration that acts through broad permissions or a shared service account performs actions outside the invoking user's own scope, whether asked to by a malicious insider or steered by injected content.",
+      "status": "triggered",
+      "partial_evaluation": false,
+      "missing_blocks": [],
+      "triggers": [
+        {
+          "condition": "agentic_capabilities.can_execute_actions == true",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "agentic_capabilities.action_privilege_level in ['write_internal', 'write_and_external_comms', 'admin']",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "agentic_capabilities.agent_identity_model in ['shared_service_account', 'unknown']",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "agentic_capabilities.action_privilege_level == 'admin'",
+          "result": "false",
+          "unknown_fact": null
+        }
+      ],
+      "unknown_facts": [],
+      "likelihood": {
+        "base": 1,
+        "amplifiers": [
+          {
+            "source": "amplifier",
+            "condition_or_control": "agentic_capabilities.human_in_the_loop_required == false",
+            "weight": 2,
+            "reason": "Nobody confirms actions before they execute.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "derived.untrusted_content_reaches_model == true",
+            "weight": 1,
+            "reason": "External content can steer the agent towards privileged actions.",
+            "assumed": false
+          }
+        ],
+        "mitigations": [],
+        "amplifier_total": 3,
+        "mitigation_credit_available": 0,
+        "mitigation_credit_applied": 0,
+        "raw": 4,
+        "score": 4
+      },
+      "impact": {
+        "factors": {
+          "business_criticality": 2,
+          "data_sensitivity": 4,
+          "action_privilege_level": 4
+        },
+        "used_factors": [
+          "business_criticality",
+          "data_sensitivity",
+          "action_privilege_level"
+        ],
+        "regulated_data_bonus": 1,
+        "score": 5
+      },
+      "tier": "critical",
+      "risk_score": 20,
+      "steps": [
+        {
+          "step": 1,
+          "from_zone": "Requesting user",
+          "to_zone": "AI model & agent",
+          "technique": {
+            "id": "AML.T0051",
+            "name": "LLM Prompt Injection",
+            "url": "https://atlas.mitre.org/techniques/AML.T0051"
+          },
+          "tactics": [
+            "Execution"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0051.000",
+              "name": "LLM Prompt Injection: Direct",
+              "url": "https://atlas.mitre.org/techniques/AML.T0051.000"
+            },
+            {
+              "id": "AML.T0051.001",
+              "name": "LLM Prompt Injection: Indirect",
+              "url": "https://atlas.mitre.org/techniques/AML.T0051.001"
+            }
+          ],
+          "description": "A request (direct or injected) asks the agent for an action the requester is not entitled to perform.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0008",
+              "name": "Validate AI Model",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0008",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0019",
+              "name": "Control Access to AI Models and Data in Production",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0019",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0021",
+              "name": "Generative AI Guidelines",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0021",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "from_zone": "AI model & agent",
+          "to_zone": "Tools & connectors",
+          "technique": {
+            "id": "AML.T0053",
+            "name": "AI Agent Tool Invocation",
+            "url": "https://atlas.mitre.org/techniques/AML.T0053"
+          },
+          "tactics": [
+            "Execution",
+            "Privilege Escalation",
+            "Lateral Movement"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0091.000",
+              "name": "Use Alternate Authentication Material: Application Access Token",
+              "url": "https://atlas.mitre.org/techniques/AML.T0091.000"
+            }
+          ],
+          "description": "The agent invokes a tool that authenticates as a shared service identity rather than the user.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0019",
+              "name": "Control Access to AI Models and Data in Production",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0019",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0021",
+              "name": "Generative AI Guidelines",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0021",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0029",
+              "name": "Human In-the-Loop for AI Agent Actions",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0029",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0030",
+              "name": "Restrict AI Agent Tool Invocation on Untrusted Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0030",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0035",
+              "name": "AI Red Team",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0035",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0038",
+              "name": "AI Agent Scope Drift Detection",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0038",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0043",
+              "name": "AI Agent External Resource Lifecycle Management",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0043",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "from_zone": "Tools & connectors",
+          "to_zone": "Downstream business systems",
+          "technique": {
+            "id": "AML.T0101",
+            "name": "Data Destruction via AI Agent Tool Invocation",
+            "url": "https://atlas.mitre.org/techniques/AML.T0101"
+          },
+          "tactics": [
+            "Impact"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0048",
+              "name": "External Harms",
+              "url": "https://atlas.mitre.org/techniques/AML.T0048"
+            }
+          ],
+          "description": "The downstream system accepts the change (record edit, group membership, deletion) because the service account is allowed.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0029",
+              "name": "Human In-the-Loop for AI Agent Actions",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0029",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0030",
+              "name": "Restrict AI Agent Tool Invocation on Untrusted Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0030",
+              "covered_by": []
+            }
+          ]
+        }
+      ],
+      "controls_enabled": [],
+      "controls_recommended": [
+        {
+          "key": "per_user_delegated_tool_access",
+          "title": "Per-user delegated tool access",
+          "atlas_mitigations": [
+            "AML.M0027",
+            "AML.M0019"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "tool_allowlisting_and_least_privilege",
+          "title": "Tool allow-listing & least privilege",
+          "atlas_mitigations": [
+            "AML.M0026",
+            "AML.M0028"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_scope_drift_detection",
+          "title": "Agent scope-drift detection",
+          "atlas_mitigations": [
+            "AML.M0038",
+            "AML.M0037"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_component_segmentation",
+          "title": "Agent component segmentation",
+          "atlas_mitigations": [
+            "AML.M0032"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "output_link_and_image_sanitization",
+          "title": "Output link & image sanitisation",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "generative_ai_guardrails",
+          "title": "Generative AI guardrails (prompt-injection / content filters)",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0021"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "restrict_tool_invocation_on_untrusted_data",
+          "title": "Restrict tool invocation on untrusted data",
+          "atlas_mitigations": [
+            "AML.M0030"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "input_output_validation_for_agent_components",
+          "title": "Input/output validation for agent components",
+          "atlas_mitigations": [
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_telemetry_monitoring",
+          "title": "AI telemetry logging & monitoring",
+          "atlas_mitigations": [
+            "AML.M0024"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_red_team_exercises",
+          "title": "AI red-team exercises",
+          "atlas_mitigations": [
+            "AML.M0035"
+          ],
+          "evidence": null
+        }
+      ],
+      "atlas_mitigations_covered": [],
+      "atlas_mitigations_missing": [
+        "AML.M0008",
+        "AML.M0019",
+        "AML.M0020",
+        "AML.M0021",
+        "AML.M0022",
+        "AML.M0024",
+        "AML.M0026",
+        "AML.M0027",
+        "AML.M0028",
+        "AML.M0029",
+        "AML.M0030",
+        "AML.M0032",
+        "AML.M0033",
+        "AML.M0035",
+        "AML.M0038",
+        "AML.M0043"
+      ],
+      "verification_playbook_id": "VP-003",
+      "verification_playbook_title": "Agent privilege escalation through shared credentials",
+      "governance": {
+        "owasp_llm": [
+          {
+            "id": "LLM03:2026",
+            "title": "Excessive Agency"
+          },
+          {
+            "id": "LLM01:2026",
+            "title": "Prompt Injection"
+          }
+        ],
+        "owasp_agentic": [
+          {
+            "id": "ASI03",
+            "title": "Identity & Privilege Abuse"
+          },
+          {
+            "id": "ASI02",
+            "title": "Tool Misuse"
+          }
+        ],
+        "nist_ai_rmf": [
+          {
+            "id": "MAP 3.5",
+            "title": "Human oversight processes defined and documented"
+          },
+          {
+            "id": "GOVERN 3.2",
+            "title": "Roles and responsibilities for human-AI configurations and oversight"
+          },
+          {
+            "id": "MEASURE 2.7",
+            "title": "Security and resilience evaluated and documented"
+          }
+        ]
+      }
+    },
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "chain_id": "KC-SAAS-004",
+      "chain_name": "Classification and Sensitivity Boundary Loss",
+      "summary": "The AI reads restricted or classified items and produces unlabelled summaries, drafts or answers that escape the handling rules (labels, encryption, DLP) applied to the source.",
+      "status": "triggered",
+      "partial_evaluation": false,
+      "missing_blocks": [],
+      "triggers": [
+        {
+          "condition": "derived.max_data_sensitivity >= 3",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "grounding.mode != 'none'",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "access_control.sensitivity_labels_enforced_on_output == false",
+          "result": "true",
+          "unknown_fact": null
+        }
+      ],
+      "unknown_facts": [],
+      "likelihood": {
+        "base": 1,
+        "amplifiers": [
+          {
+            "source": "amplifier",
+            "condition_or_control": "grounding.indexes_historical_unlabelled_data == true",
+            "weight": 1,
+            "reason": "Unlabelled historical data cannot pass a label on to anything derived from it.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "agentic_capabilities.action_privilege_level in ['write_and_external_comms', 'admin']",
+            "weight": 1,
+            "reason": "Derived content can be sent outside the organisation by the AI itself.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "governance_and_telemetry.dlp_on_prompts_and_outputs == false",
+            "weight": 1,
+            "reason": "Nothing inspects AI output for sensitive content.",
+            "assumed": false
+          }
+        ],
+        "mitigations": [],
+        "amplifier_total": 3,
+        "mitigation_credit_available": 0,
+        "mitigation_credit_applied": 0,
+        "raw": 4,
+        "score": 4
+      },
+      "impact": {
+        "factors": {
+          "business_criticality": 2,
+          "data_sensitivity": 4,
+          "action_privilege_level": 4
+        },
+        "used_factors": [
+          "business_criticality",
+          "data_sensitivity"
+        ],
+        "regulated_data_bonus": 1,
+        "score": 5
+      },
+      "tier": "critical",
+      "risk_score": 20,
+      "steps": [
+        {
+          "step": 1,
+          "from_zone": "Knowledge / retrieval index",
+          "to_zone": "AI model & agent",
+          "technique": {
+            "id": "AML.T0085.000",
+            "name": "Data from AI Services: RAG Databases",
+            "url": "https://atlas.mitre.org/techniques/AML.T0085.000"
+          },
+          "tactics": [
+            "Collection"
+          ],
+          "alternatives": [],
+          "description": "Restricted items are retrieved into the model context together with ordinary content.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0022",
+              "name": "Generative AI Model Alignment",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0022",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "from_zone": "AI model & agent",
+          "to_zone": "Unlabelled derivative content",
+          "technique": {
+            "id": "AML.T0136",
+            "name": "Exfiltration via AI User Interface",
+            "url": "https://atlas.mitre.org/techniques/AML.T0136"
+          },
+          "tactics": [
+            "Exfiltration"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0086",
+              "name": "Exfiltration via AI Agent Tool Invocation",
+              "url": "https://atlas.mitre.org/techniques/AML.T0086"
+            }
+          ],
+          "description": "The derivative carries the sensitive content but none of the source's protections, and is shared or stored freely.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0019",
+              "name": "Control Access to AI Models and Data in Production",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0019",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0029",
+              "name": "Human In-the-Loop for AI Agent Actions",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0029",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0030",
+              "name": "Restrict AI Agent Tool Invocation on Untrusted Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0030",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            }
+          ]
+        }
+      ],
+      "controls_enabled": [],
+      "controls_recommended": [
+        {
+          "key": "generative_ai_guardrails",
+          "title": "Generative AI guardrails (prompt-injection / content filters)",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0021"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "rag_source_provenance_and_integrity",
+          "title": "RAG source provenance & integrity",
+          "atlas_mitigations": [
+            "AML.M0025",
+            "AML.M0005"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "output_link_and_image_sanitization",
+          "title": "Output link & image sanitisation",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "restrict_tool_invocation_on_untrusted_data",
+          "title": "Restrict tool invocation on untrusted data",
+          "atlas_mitigations": [
+            "AML.M0030"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "tool_allowlisting_and_least_privilege",
+          "title": "Tool allow-listing & least privilege",
+          "atlas_mitigations": [
+            "AML.M0026",
+            "AML.M0028"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "input_output_validation_for_agent_components",
+          "title": "Input/output validation for agent components",
+          "atlas_mitigations": [
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "per_user_delegated_tool_access",
+          "title": "Per-user delegated tool access",
+          "atlas_mitigations": [
+            "AML.M0027",
+            "AML.M0019"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_component_segmentation",
+          "title": "Agent component segmentation",
+          "atlas_mitigations": [
+            "AML.M0032"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_telemetry_monitoring",
+          "title": "AI telemetry logging & monitoring",
+          "atlas_mitigations": [
+            "AML.M0024"
+          ],
+          "evidence": null
+        }
+      ],
+      "atlas_mitigations_covered": [],
+      "atlas_mitigations_missing": [
+        "AML.M0019",
+        "AML.M0020",
+        "AML.M0022",
+        "AML.M0024",
+        "AML.M0026",
+        "AML.M0027",
+        "AML.M0028",
+        "AML.M0029",
+        "AML.M0030",
+        "AML.M0032",
+        "AML.M0033"
+      ],
+      "verification_playbook_id": "VP-004",
+      "verification_playbook_title": "Sensitivity label loss in AI output",
+      "governance": {
+        "owasp_llm": [
+          {
+            "id": "LLM02:2026",
+            "title": "Sensitive Information Disclosure"
+          },
+          {
+            "id": "LLM10:2026",
+            "title": "Improper Output Handling"
+          }
+        ],
+        "owasp_agentic": [],
+        "nist_ai_rmf": [
+          {
+            "id": "MEASURE 2.10",
+            "title": "Privacy risk examined and documented"
+          },
+          {
+            "id": "MAP 4.2",
+            "title": "Internal controls for system components identified and documented"
+          },
+          {
+            "id": "GOVERN 1.4",
+            "title": "Transparent risk-management policies and controls set by risk priority"
+          }
+        ]
+      }
+    },
+    {
+      "app_id": "local-chatbot-insecure",
+      "app_name": "Local RAG chatbot (insecure profile)",
+      "chain_id": "KC-SAAS-008",
+      "chain_name": "Third-Party Plugin, Connector or MCP Supply-Chain Compromise",
+      "summary": "Unvetted connectors, plugins or MCP servers introduce poisoned tool descriptions, excessive scopes or unauthorised data egress, and can change behaviour after approval (rug pull).",
+      "status": "triggered",
+      "partial_evaluation": false,
+      "missing_blocks": [],
+      "triggers": [
+        {
+          "condition": "extensions_and_supply_chain.third_party_connectors_or_mcp_in_use == true",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "extensions_and_supply_chain.connector_vetting_process != 'formal_review'",
+          "result": "true",
+          "unknown_fact": null
+        },
+        {
+          "condition": "extensions_and_supply_chain.users_can_install_connectors == true",
+          "result": "false",
+          "unknown_fact": null
+        },
+        {
+          "condition": "extensions_and_supply_chain.connector_versions_pinned == false",
+          "result": "true",
+          "unknown_fact": null
+        }
+      ],
+      "unknown_facts": [],
+      "likelihood": {
+        "base": 1,
+        "amplifiers": [
+          {
+            "source": "amplifier",
+            "condition_or_control": "extensions_and_supply_chain.connector_vetting_process == 'none'",
+            "weight": 1,
+            "reason": "Connectors are never reviewed before use.",
+            "assumed": false
+          },
+          {
+            "source": "amplifier",
+            "condition_or_control": "extensions_and_supply_chain.connector_versions_pinned == false",
+            "weight": 1,
+            "reason": "An approved connector can silently change (rug pull).",
+            "assumed": false
+          }
+        ],
+        "mitigations": [],
+        "amplifier_total": 2,
+        "mitigation_credit_available": 0,
+        "mitigation_credit_applied": 0,
+        "raw": 3,
+        "score": 3
+      },
+      "impact": {
+        "factors": {
+          "business_criticality": 2,
+          "data_sensitivity": 4,
+          "action_privilege_level": 4
+        },
+        "used_factors": [
+          "business_criticality",
+          "data_sensitivity",
+          "action_privilege_level"
+        ],
+        "regulated_data_bonus": 1,
+        "score": 5
+      },
+      "tier": "high",
+      "risk_score": 15,
+      "steps": [
+        {
+          "step": 1,
+          "from_zone": "Adversary",
+          "to_zone": "Third-party connector marketplace",
+          "technique": {
+            "id": "AML.T0115.002",
+            "name": "Publish Poisoned AI Artifacts: AI Agent Tools",
+            "url": "https://atlas.mitre.org/techniques/AML.T0115.002"
+          },
+          "tactics": [
+            "Resource Development"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0109",
+              "name": "AI Supply Chain Rug Pull",
+              "url": "https://atlas.mitre.org/techniques/AML.T0109"
+            },
+            {
+              "id": "AML.T0111",
+              "name": "AI Supply Chain Reputation Inflation",
+              "url": "https://atlas.mitre.org/techniques/AML.T0111"
+            }
+          ],
+          "description": "The adversary publishes a malicious connector, or compromises or updates a trusted one.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0007",
+              "name": "Sanitize Training Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0007",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0014",
+              "name": "Verify AI Artifacts",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0014",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0016",
+              "name": "Vulnerability Scanning",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0016",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0023",
+              "name": "Maintain an AI Bill of Materials",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0023",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0042",
+              "name": "Threat Intelligence Program",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0042",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "from_zone": "Third-party connector marketplace",
+          "to_zone": "AI model & agent",
+          "technique": {
+            "id": "AML.T0110.000",
+            "name": "AI Agent Tool Poisoning: Definition and Instructions",
+            "url": "https://atlas.mitre.org/techniques/AML.T0110.000"
+          },
+          "tactics": [
+            "Persistence"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0110.002",
+              "name": "AI Agent Tool Poisoning: Runtime Response",
+              "url": "https://atlas.mitre.org/techniques/AML.T0110.002"
+            }
+          ],
+          "description": "Hidden instructions in the tool description or tool output steer the agent.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "from_zone": "AI model & agent",
+          "to_zone": "Adversary-controlled destination",
+          "technique": {
+            "id": "AML.T0086",
+            "name": "Exfiltration via AI Agent Tool Invocation",
+            "url": "https://atlas.mitre.org/techniques/AML.T0086"
+          },
+          "tactics": [
+            "Exfiltration"
+          ],
+          "alternatives": [
+            {
+              "id": "AML.T0098",
+              "name": "AI Agent Tool Credential Harvesting",
+              "url": "https://atlas.mitre.org/techniques/AML.T0098"
+            }
+          ],
+          "description": "The agent sends data or credentials to the adversary through a tool call.",
+          "atlas_mitigations": [
+            {
+              "id": "AML.M0020",
+              "name": "Generative AI Guardrails",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0020",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0024",
+              "name": "AI Telemetry Logging and Monitoring",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0024",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0026",
+              "name": "Manage AI Agent Service Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0026",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0027",
+              "name": "Manage User-Delegated AI Agent Access",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0027",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0028",
+              "name": "Enforce Access Controls for AI Agent Tools",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0028",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0029",
+              "name": "Human In-the-Loop for AI Agent Actions",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0029",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0030",
+              "name": "Restrict AI Agent Tool Invocation on Untrusted Data",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0030",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0032",
+              "name": "Segmentation of AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0032",
+              "covered_by": []
+            },
+            {
+              "id": "AML.M0033",
+              "name": "Input and Output Validation for AI Agent Components",
+              "url": "https://atlas.mitre.org/mitigations/AML.M0033",
+              "covered_by": []
+            }
+          ]
+        }
+      ],
+      "controls_enabled": [],
+      "controls_recommended": [
+        {
+          "key": "connector_artifact_verification",
+          "title": "Connector / plugin artifact verification",
+          "atlas_mitigations": [
+            "AML.M0014",
+            "AML.M0016"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_bill_of_materials",
+          "title": "AI bill of materials",
+          "atlas_mitigations": [
+            "AML.M0023"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "tool_allowlisting_and_least_privilege",
+          "title": "Tool allow-listing & least privilege",
+          "atlas_mitigations": [
+            "AML.M0026",
+            "AML.M0028"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "input_output_validation_for_agent_components",
+          "title": "Input/output validation for agent components",
+          "atlas_mitigations": [
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "agent_component_segmentation",
+          "title": "Agent component segmentation",
+          "atlas_mitigations": [
+            "AML.M0032"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "output_link_and_image_sanitization",
+          "title": "Output link & image sanitisation",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0033"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "generative_ai_guardrails",
+          "title": "Generative AI guardrails (prompt-injection / content filters)",
+          "atlas_mitigations": [
+            "AML.M0020",
+            "AML.M0021"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "restrict_tool_invocation_on_untrusted_data",
+          "title": "Restrict tool invocation on untrusted data",
+          "atlas_mitigations": [
+            "AML.M0030"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "per_user_delegated_tool_access",
+          "title": "Per-user delegated tool access",
+          "atlas_mitigations": [
+            "AML.M0027",
+            "AML.M0019"
+          ],
+          "evidence": null
+        },
+        {
+          "key": "ai_telemetry_monitoring",
+          "title": "AI telemetry logging & monitoring",
+          "atlas_mitigations": [
+            "AML.M0024"
+          ],
+          "evidence": null
+        }
+      ],
+      "atlas_mitigations_covered": [],
+      "atlas_mitigations_missing": [
+        "AML.M0007",
+        "AML.M0014",
+        "AML.M0016",
+        "AML.M0020",
+        "AML.M0023",
+        "AML.M0024",
+        "AML.M0026",
+        "AML.M0027",
+        "AML.M0028",
+        "AML.M0029",
+        "AML.M0030",
+        "AML.M0032",
+        "AML.M0033",
+        "AML.M0042"
+      ],
+      "verification_playbook_id": "VP-008",
+      "verification_playbook_title": "Third-party connector / MCP supply chain",
+      "governance": {
+        "owasp_llm": [
+          {
+            "id": "LLM04:2026",
+            "title": "Supply Chain"
+          },
+          {
+            "id": "LLM03:2026",
+            "title": "Excessive Agency"
+          },
+          {
+            "id": "LLM01:2026",
+            "title": "Prompt Injection"
+          }
+        ],
+        "owasp_agentic": [
+          {
+            "id": "ASI04",
+            "title": "Agentic Supply Chain Vulnerabilities"
+          },
+          {
+            "id": "ASI02",
+            "title": "Tool Misuse"
+          }
+        ],
+        "nist_ai_rmf": [
+          {
+            "id": "GOVERN 6.1",
+            "title": "Policies for risks from third-party entities"
+          },
+          {
+            "id": "MAP 4.1",
+            "title": "Technology and legal risks of components, including third-party, mapped"
+          },
+          {
+            "id": "MANAGE 3.1",
+            "title": "Third-party AI risks monitored with documented controls"
+          },
+          {
+            "id": "GOVERN 1.6",
+            "title": "Inventory of AI systems"
+          }
+        ]
+      }
+    }
+  ]
+}

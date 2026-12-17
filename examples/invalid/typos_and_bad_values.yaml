@@ -1,0 +1,29 @@
+# Intentionally broken manifest for user testing of `saas-ai-tm validate`.
+organization:
+  name: "Broken Example"
+  risk_appetite: medium            # invalid: must be low | moderate | high
+  target_frameworks: [MITRE_ATLAS]
+saas_applications:
+  - app_id: "Bad ID With Spaces"   # invalid slug
+    app_name: "Typo app"
+    vendor: "X"
+    business_criticality: high
+    data_classification: [internal]
+    grounding:
+      mode: cross_record_rag
+      conected_sources: [crm]       # typo: unknown key
+    untrusted_inputs:
+      accepts_external_content: "sometimes"   # invalid boolean
+    access_control:
+      enforces_user_level_rbac_at_retrieval: true
+      known_oversharing_or_flat_permissions: false
+      sensitivity_labels_enforced_on_output: false
+    agentic_capabilities:
+      can_execute_actions: false
+      action_privilege_level: admin   # inconsistent with can_execute_actions: false
+    governance_and_telemetry:
+      zero_data_retention_enforced: true
+      model_training_opt_out_verified: true
+      renders_external_markdown_or_links: true
+      dlp_on_prompts_and_outputs: false
+      # siem_audit_log_integration missing (required)

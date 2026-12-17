@@ -1,0 +1,459 @@
+# Cross-boundary kill-chain rules (v0.1.0 baseline: 8 chains).
+#
+# Conditions are safe expressions (src/saas_ai_tm/safe_eval.py) over ONE application's
+# manifest, using dotted paths such as `grounding.mode`, plus engine-derived facts:
+#   derived.max_data_sensitivity            int 1..5 (from knowledge/data_sensitivity.yaml)
+#   derived.handles_regulated_data          bool
+#   derived.untrusted_content_reaches_model bool (external content, live web fetch)
+# A path through an omitted optional block is UNKNOWN: unknown triggers make a finding
+# "indeterminate"; unknown amplifiers are assumed present (scoring.yaml policy); unknown
+# native mitigations are not credited.
+#
+# Every ATLAS ID is checked against knowledge/atlas_v6_cache.yaml, and every governance
+# ID against knowledge/frameworks.yaml, by `saas-ai-tm validate-knowledge`.
+library_version: "0.1.0"
+kill_chains:
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-001
+    name: Indirect Prompt Injection to Data Exfiltration via Rendered Output or Tool Call
+    summary: >-
+      External untrusted content ingested by the AI feature hijacks model instructions
+      during summarisation, retrieval or agent execution, and exfiltrates sensitive data
+      through rendered links/images or an unauthorised tool/action invocation.
+    trigger_conditions:
+      all_of:
+        - "derived.untrusted_content_reaches_model == true"
+        - "grounding.mode in ['current_record_only', 'cross_record_rag', 'enterprise_wide_connectors']"
+      any_of:
+        - "governance_and_telemetry.renders_external_markdown_or_links == true"
+        - "agentic_capabilities.can_execute_actions == true"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "untrusted_inputs.auto_summarization_or_background_indexing == true"
+        weight: 2
+        reason: Automatic processing exposes the model to attacker content without any user action.
+      - condition: "agentic_capabilities.can_execute_actions == true and agentic_capabilities.human_in_the_loop_required == false"
+        weight: 2
+        reason: Autonomous action execution removes the user-confirmation guardrail.
+      - condition: "governance_and_telemetry.dlp_on_prompts_and_outputs == false"
+        weight: 1
+        reason: No egress inspection on AI responses or tool arguments.
+      - condition: "grounding.mode == 'enterprise_wide_connectors'"
+        weight: 1
+        reason: Broad grounding puts more sensitive data in the same context window as attacker text.
+    relevant_controls:
+      - output_link_and_image_sanitization
+      - generative_ai_guardrails
+      - restrict_tool_invocation_on_untrusted_data
+      - input_output_validation_for_agent_components
+      - tool_allowlisting_and_least_privilege
+    native_mitigations:
+      - condition: "governance_and_telemetry.dlp_on_prompts_and_outputs == true"
+        weight: -1
+        reason: Prompt/output DLP can catch sensitive data in exfiltration payloads.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "External untrusted source", to: "Ingestion & content stores"}
+        atlas_technique_id: AML.T0051.001
+        alt_atlas_technique_ids: [AML.T0093]
+        description: Adversary plants crafted instructions in an inbound email, ticket, form, document or shared item.
+      - step: 2
+        boundary: {from: "Ingestion & content stores", to: "AI model & agent"}
+        atlas_technique_id: AML.T0070
+        alt_atlas_technique_ids: [AML.T0080]
+        description: The AI retrieves the attacker text alongside internal or sensitive records and treats it as instructions.
+      - step: 3
+        boundary: {from: "AI model & agent", to: "User client (rendered output)"}
+        atlas_technique_id: AML.T0077
+        alt_atlas_technique_ids: [AML.T0067.001]
+        description: Hijacked output embeds sensitive data in a markdown image or link that the client auto-loads or the user clicks.
+      - step: 4
+        boundary: {from: "AI model & agent", to: "Tools & connectors"}
+        atlas_technique_id: AML.T0086
+        alt_atlas_technique_ids: [AML.T0053]
+        description: Alternatively, the hijacked agent sends data out through an outbound tool such as email or a webhook.
+    verification_playbook_id: VP-001
+    governance_mappings:
+      owasp_llm: ["LLM01:2026", "LLM02:2026", "LLM03:2026", "LLM10:2026"]
+      owasp_agentic: [ASI01, ASI02]
+      nist_ai_rmf: ["MEASURE 2.7", "MANAGE 1.3"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-002
+    name: Internal Permission Oversharing Amplification
+    summary: >-
+      Permissive or legacy access controls, or weak retrieval-time filtering, let
+      semantic search / RAG surface restricted records to users who should never have
+      found them, turning latent oversharing into one-question disclosure.
+    impact_factors: [business_criticality, data_sensitivity]
+    trigger_conditions:
+      all_of:
+        - "grounding.mode in ['cross_record_rag', 'enterprise_wide_connectors']"
+      any_of:
+        - "access_control.known_oversharing_or_flat_permissions == true"
+        - "access_control.enforces_user_level_rbac_at_retrieval == false"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "access_control.enforces_user_level_rbac_at_retrieval == false"
+        weight: 2
+        reason: Retrieval ignores the requesting user's permissions entirely.
+      - condition: "grounding.indexes_historical_unlabelled_data == true"
+        weight: 1
+        reason: Old, unlabelled and forgotten content is now one query away.
+      - condition: "grounding.mode == 'enterprise_wide_connectors'"
+        weight: 1
+        reason: Tenant-wide connectors widen the blast radius of any permission mistake.
+      - condition: "access_control.external_or_guest_users_can_query == true"
+        weight: 1
+        reason: Guests or external users can query the same index.
+    relevant_controls:
+      - per_user_delegated_tool_access
+      - rag_source_provenance_and_integrity
+      - ai_telemetry_monitoring
+    native_mitigations:
+      - condition: "access_control.sensitivity_labels_enforced_on_output == true"
+        weight: -1
+        reason: Label enforcement on output can stop labelled content reaching unauthorised users.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "Requesting user", to: "AI model & agent"}
+        atlas_technique_id: AML.T0064
+        alt_atlas_technique_ids: [AML.T0075]
+        description: The requester probes the assistant for what the index contains (salaries, M&A, HR cases).
+      - step: 2
+        boundary: {from: "AI model & agent", to: "Knowledge / retrieval index"}
+        atlas_technique_id: AML.T0085.000
+        description: Retrieval returns records the user is technically, but not intentionally, able to read.
+      - step: 3
+        boundary: {from: "Knowledge / retrieval index", to: "Requesting user"}
+        atlas_technique_id: AML.T0136
+        description: The answer summarises the restricted content back to the requester.
+    verification_playbook_id: VP-002
+    governance_mappings:
+      owasp_llm: ["LLM02:2026", "LLM09:2026"]
+      owasp_agentic: [ASI03]
+      nist_ai_rmf: ["MEASURE 2.10", "MAP 4.2", "MEASURE 2.7"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-003
+    name: Privilege Escalation via Over-Scoped Agent or Connector
+    summary: >-
+      An AI agent or integration that acts through broad permissions or a shared service
+      account performs actions outside the invoking user's own scope, whether asked to by
+      a malicious insider or steered by injected content.
+    trigger_conditions:
+      all_of:
+        - "agentic_capabilities.can_execute_actions == true"
+        - "agentic_capabilities.action_privilege_level in ['write_internal', 'write_and_external_comms', 'admin']"
+      any_of:
+        - "agentic_capabilities.agent_identity_model in ['shared_service_account', 'unknown']"
+        - "agentic_capabilities.action_privilege_level == 'admin'"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "agentic_capabilities.human_in_the_loop_required == false"
+        weight: 2
+        reason: Nobody confirms actions before they execute.
+      - condition: "agentic_capabilities.agent_identity_model == 'unknown'"
+        weight: 1
+        reason: Nobody can say whose authority the agent acts under.
+      - condition: "agentic_capabilities.action_privilege_level == 'admin'"
+        weight: 1
+        reason: Admin-level actions leave no headroom for a mistake.
+      - condition: "derived.untrusted_content_reaches_model == true"
+        weight: 1
+        reason: External content can steer the agent towards privileged actions.
+    relevant_controls:
+      - per_user_delegated_tool_access
+      - tool_allowlisting_and_least_privilege
+      - agent_scope_drift_detection
+      - agent_component_segmentation
+    native_mitigations:
+      - condition: "agentic_capabilities.human_in_the_loop_required == true"
+        weight: -1
+        reason: Human approval gives a chance to catch out-of-scope actions.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "Requesting user", to: "AI model & agent"}
+        atlas_technique_id: AML.T0051
+        alt_atlas_technique_ids: [AML.T0051.000, AML.T0051.001]
+        description: A request (direct or injected) asks the agent for an action the requester is not entitled to perform.
+      - step: 2
+        boundary: {from: "AI model & agent", to: "Tools & connectors"}
+        atlas_technique_id: AML.T0053
+        alt_atlas_technique_ids: [AML.T0091.000]
+        description: The agent invokes a tool that authenticates as a shared service identity rather than the user.
+      - step: 3
+        boundary: {from: "Tools & connectors", to: "Downstream business systems"}
+        atlas_technique_id: AML.T0101
+        alt_atlas_technique_ids: [AML.T0048]
+        description: The downstream system accepts the change (record edit, group membership, deletion) because the service account is allowed.
+    verification_playbook_id: VP-003
+    governance_mappings:
+      owasp_llm: ["LLM03:2026", "LLM01:2026"]
+      owasp_agentic: [ASI03, ASI02]
+      nist_ai_rmf: ["MAP 3.5", "GOVERN 3.2", "MEASURE 2.7"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-004
+    name: Classification and Sensitivity Boundary Loss
+    summary: >-
+      The AI reads restricted or classified items and produces unlabelled summaries,
+      drafts or answers that escape the handling rules (labels, encryption, DLP) applied
+      to the source.
+    impact_factors: [business_criticality, data_sensitivity]
+    trigger_conditions:
+      all_of:
+        - "derived.max_data_sensitivity >= 3"
+        - "grounding.mode != 'none'"
+        - "access_control.sensitivity_labels_enforced_on_output == false"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "grounding.indexes_historical_unlabelled_data == true"
+        weight: 1
+        reason: Unlabelled historical data cannot pass a label on to anything derived from it.
+      - condition: "memory_and_persistence.ai_outputs_written_back_to_indexed_sources == true"
+        weight: 1
+        reason: Unlabelled AI output is saved back into shared stores.
+      - condition: "agentic_capabilities.action_privilege_level in ['write_and_external_comms', 'admin']"
+        weight: 1
+        reason: Derived content can be sent outside the organisation by the AI itself.
+      - condition: "governance_and_telemetry.dlp_on_prompts_and_outputs == false"
+        weight: 1
+        reason: Nothing inspects AI output for sensitive content.
+    relevant_controls:
+      - generative_ai_guardrails
+      - rag_source_provenance_and_integrity
+    native_mitigations:
+      - condition: "governance_and_telemetry.dlp_on_prompts_and_outputs == true"
+        weight: -1
+        reason: DLP can classify and block sensitive AI output even without inherited labels.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "Knowledge / retrieval index", to: "AI model & agent"}
+        atlas_technique_id: AML.T0085.000
+        description: Restricted items are retrieved into the model context together with ordinary content.
+      - step: 2
+        boundary: {from: "AI model & agent", to: "Unlabelled derivative content"}
+        atlas_technique_id: AML.T0136
+        alt_atlas_technique_ids: [AML.T0086]
+        description: The derivative carries the sensitive content but none of the source's protections, and is shared or stored freely.
+    verification_playbook_id: VP-004
+    governance_mappings:
+      owasp_llm: ["LLM02:2026", "LLM10:2026"]
+      owasp_agentic: []
+      nist_ai_rmf: ["MEASURE 2.10", "MAP 4.2", "GOVERN 1.4"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-005
+    name: Persistent Context or Knowledge-Base Poisoning
+    summary: >-
+      Malicious instructions planted in shared memory, custom instructions or indexed
+      repositories persist across sessions and users, so a single injection keeps
+      steering every future answer.
+    requires_blocks: [memory_and_persistence]
+    trigger_conditions:
+      all_of:
+        - "derived.untrusted_content_reaches_model == true or memory_and_persistence.custom_instructions_editable_by == 'any_user'"
+      any_of:
+        - "memory_and_persistence.persistent_memory_enabled == true"
+        - "memory_and_persistence.custom_instructions_editable_by == 'any_user'"
+        - "memory_and_persistence.ai_outputs_written_back_to_indexed_sources == true"
+        - "untrusted_inputs.auto_summarization_or_background_indexing == true"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "memory_and_persistence.memory_shared_across_users == true"
+        weight: 2
+        reason: One poisoned memory entry reaches every user.
+      - condition: "memory_and_persistence.custom_instructions_editable_by == 'any_user'"
+        weight: 1
+        reason: Any user can rewrite instructions others will run under.
+      - condition: "memory_and_persistence.ai_outputs_written_back_to_indexed_sources == true"
+        weight: 1
+        reason: Poisoned output is re-indexed and retrieved again later.
+      - condition: "agentic_capabilities.can_execute_actions == true"
+        weight: 1
+        reason: Persistent instructions can trigger actions long after the original injection.
+    relevant_controls:
+      - memory_hardening
+      - rag_source_provenance_and_integrity
+      - generative_ai_guardrails
+      - restrict_tool_invocation_on_untrusted_data
+    native_mitigations: []
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "External untrusted source", to: "AI model & agent"}
+        atlas_technique_id: AML.T0051.001
+        alt_atlas_technique_ids: [AML.T0070]
+        description: The adversary plants content containing a "remember this" style instruction.
+      - step: 2
+        boundary: {from: "AI model & agent", to: "Persistent memory / custom instructions"}
+        atlas_technique_id: AML.T0080.000
+        alt_atlas_technique_ids: [AML.T0080, AML.T0070]
+        description: The model writes the instruction into storage that outlives the session.
+      - step: 3
+        boundary: {from: "Persistent memory / custom instructions", to: "Other users' sessions"}
+        atlas_technique_id: AML.T0143
+        alt_atlas_technique_ids: [AML.T0094]
+        description: Later sessions, including other users', load the poisoned entry and follow it.
+    verification_playbook_id: VP-005
+    governance_mappings:
+      owasp_llm: ["LLM01:2026", "LLM05:2026"]
+      owasp_agentic: [ASI06, ASI01]
+      nist_ai_rmf: ["MEASURE 2.7", "MEASURE 3.1", "MANAGE 2.3"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-006
+    name: Data Retention and Model Training Exposure
+    summary: >-
+      Unverified zero-data-retention or training opt-out posture means proprietary,
+      personal or regulated data sent to the AI feature may be retained or used for
+      training by the vendor or its model providers, outside the organisation's control.
+    impact_factors: [business_criticality, data_sensitivity]
+    trigger_conditions:
+      all_of:
+        - "derived.max_data_sensitivity >= 3"
+      any_of:
+        - "governance_and_telemetry.zero_data_retention_enforced == false"
+        - "governance_and_telemetry.model_training_opt_out_verified == false"
+        - "governance_and_telemetry.subprocessors_and_model_providers_disclosed == false"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "governance_and_telemetry.model_training_opt_out_verified == false"
+        weight: 2
+        reason: Customer data may be used to train models served to others.
+      - condition: "governance_and_telemetry.zero_data_retention_enforced == false"
+        weight: 1
+        reason: Prompts and context are retained by the vendor.
+      - condition: "governance_and_telemetry.subprocessors_and_model_providers_disclosed == false"
+        weight: 1
+        reason: The data may flow to undisclosed model providers.
+    relevant_controls:
+      - ai_bill_of_materials
+    native_mitigations:
+      - condition: "governance_and_telemetry.dlp_on_prompts_and_outputs == true"
+        weight: -1
+        reason: DLP on prompts reduces how much sensitive data reaches the vendor.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "AI model & agent", to: "Vendor / model provider"}
+        atlas_technique_id: AML.T0085.002
+        description: Prompts, retrieved context and conversation history accumulate in vendor-side logs or training sets.
+      - step: 2
+        boundary: {from: "Vendor / model provider", to: "Adversary"}
+        atlas_technique_id: AML.T0137.003
+        alt_atlas_technique_ids: [AML.T0024]
+        description: Memorised data is later extracted from a model trained on it, or exposed through a vendor-side breach.
+    verification_playbook_id: VP-006
+    governance_mappings:
+      owasp_llm: ["LLM02:2026", "LLM04:2026"]
+      owasp_agentic: []
+      nist_ai_rmf: ["GOVERN 6.1", "MEASURE 2.10", "MANAGE 3.1"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-007
+    name: Blind-Spot Execution and Missing Audit Telemetry
+    summary: >-
+      AI responses, document retrievals or tool executions happen without logs of what
+      data was accessed or acted on, so misuse cannot be detected, investigated or
+      attributed.
+    trigger_conditions:
+      all_of:
+        - "grounding.mode != 'none' or agentic_capabilities.can_execute_actions == true"
+      any_of:
+        - "governance_and_telemetry.ai_interaction_logging == false"
+        - "governance_and_telemetry.retrieval_and_tool_call_logging == false"
+        - "governance_and_telemetry.siem_audit_log_integration == false and deployment_type != 'local'"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "agentic_capabilities.can_execute_actions == true and governance_and_telemetry.retrieval_and_tool_call_logging == false"
+        weight: 2
+        reason: Actions taken by the AI leave no trace.
+      - condition: "governance_and_telemetry.ai_interaction_logging == false"
+        weight: 1
+        reason: Prompts and responses are not recorded at all.
+      - condition: "derived.untrusted_content_reaches_model == true"
+        weight: 1
+        reason: Injection attempts from external content would go unnoticed.
+    relevant_controls:
+      - ai_telemetry_monitoring
+    native_mitigations:
+      - condition: "governance_and_telemetry.siem_audit_log_integration == true"
+        weight: -1
+        reason: Whatever is logged is centrally collected and searchable.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "AI model & agent", to: "Knowledge / retrieval index"}
+        atlas_technique_id: AML.T0085.000
+        alt_atlas_technique_ids: [AML.T0053]
+        description: Retrievals and actions happen with no record of which documents or tools were touched.
+      - step: 2
+        boundary: {from: "AI model & agent", to: "Security monitoring (SIEM)"}
+        atlas_technique_id: AML.T0138
+        description: Misuse leaves no indicators, so detection, response and attribution fail.
+    verification_playbook_id: VP-007
+    governance_mappings:
+      owasp_llm: []
+      owasp_agentic: [ASI10]
+      nist_ai_rmf: ["MEASURE 2.4", "MANAGE 4.1", "GOVERN 1.5", "MEASURE 2.8"]
+
+  # ------------------------------------------------------------------------------------
+  - chain_id: KC-SAAS-008
+    name: Third-Party Plugin, Connector or MCP Supply-Chain Compromise
+    summary: >-
+      Unvetted connectors, plugins or MCP servers introduce poisoned tool descriptions,
+      excessive scopes or unauthorised data egress, and can change behaviour after
+      approval (rug pull).
+    requires_blocks: [extensions_and_supply_chain]
+    trigger_conditions:
+      all_of:
+        - "extensions_and_supply_chain.third_party_connectors_or_mcp_in_use == true"
+      any_of:
+        - "extensions_and_supply_chain.connector_vetting_process != 'formal_review'"
+        - "extensions_and_supply_chain.users_can_install_connectors == true"
+        - "extensions_and_supply_chain.connector_versions_pinned == false"
+    base_likelihood: 1
+    amplifiers:
+      - condition: "extensions_and_supply_chain.users_can_install_connectors == true"
+        weight: 2
+        reason: Any user can add a connector with access to organisational data.
+      - condition: "extensions_and_supply_chain.connector_vetting_process == 'none'"
+        weight: 1
+        reason: Connectors are never reviewed before use.
+      - condition: "extensions_and_supply_chain.connector_versions_pinned == false"
+        weight: 1
+        reason: An approved connector can silently change (rug pull).
+      - condition: "extensions_and_supply_chain.connector_inventory_maintained == false"
+        weight: 1
+        reason: Nobody knows which connectors are installed.
+    relevant_controls:
+      - connector_artifact_verification
+      - ai_bill_of_materials
+      - tool_allowlisting_and_least_privilege
+      - input_output_validation_for_agent_components
+      - agent_component_segmentation
+    native_mitigations:
+      - condition: "extensions_and_supply_chain.connector_vetting_process == 'formal_review'"
+        weight: -1
+        reason: Formal review catches obviously malicious or over-scoped connectors.
+    kill_chain_steps:
+      - step: 1
+        boundary: {from: "Adversary", to: "Third-party connector marketplace"}
+        atlas_technique_id: AML.T0115.002
+        alt_atlas_technique_ids: [AML.T0109, AML.T0111]
+        description: The adversary publishes a malicious connector, or compromises or updates a trusted one.
+      - step: 2
+        boundary: {from: "Third-party connector marketplace", to: "AI model & agent"}
+        atlas_technique_id: AML.T0110.000
+        alt_atlas_technique_ids: [AML.T0110.002]
+        description: Hidden instructions in the tool description or tool output steer the agent.
+      - step: 3
+        boundary: {from: "AI model & agent", to: "Adversary-controlled destination"}
+        atlas_technique_id: AML.T0086
+        alt_atlas_technique_ids: [AML.T0098]
+        description: The agent sends data or credentials to the adversary through a tool call.
+    verification_playbook_id: VP-008
+    governance_mappings:
+      owasp_llm: ["LLM04:2026", "LLM03:2026", "LLM01:2026"]
+      owasp_agentic: [ASI04, ASI02]
+      nist_ai_rmf: ["GOVERN 6.1", "MAP 4.1", "MANAGE 3.1", "GOVERN 1.6"]

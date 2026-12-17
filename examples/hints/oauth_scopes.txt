@@ -1,0 +1,6 @@
+# Scopes granted to the CRM assistant's connector (Microsoft Graph style, fictional)
+openid profile offline_access
+User.Read
+Mail.ReadWrite
+Mail.Send
+Sites.ReadWrite.All

@@ -1,0 +1,588 @@
+{
+  "$defs": {
+    "AccessControl": {
+      "additionalProperties": false,
+      "description": "Dimension 3: permission & isolation model.",
+      "properties": {
+        "enforces_user_level_rbac_at_retrieval": {
+          "title": "Enforces User Level Rbac At Retrieval",
+          "type": "boolean"
+        },
+        "known_oversharing_or_flat_permissions": {
+          "title": "Known Oversharing Or Flat Permissions",
+          "type": "boolean"
+        },
+        "sensitivity_labels_enforced_on_output": {
+          "title": "Sensitivity Labels Enforced On Output",
+          "type": "boolean"
+        },
+        "external_or_guest_users_can_query": {
+          "default": false,
+          "title": "External Or Guest Users Can Query",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enforces_user_level_rbac_at_retrieval",
+        "known_oversharing_or_flat_permissions",
+        "sensitivity_labels_enforced_on_output"
+      ],
+      "title": "AccessControl",
+      "type": "object"
+    },
+    "ActionPrivilege": {
+      "enum": [
+        "read_only",
+        "write_internal",
+        "write_and_external_comms",
+        "admin"
+      ],
+      "title": "ActionPrivilege",
+      "type": "string"
+    },
+    "AgentIdentityModel": {
+      "description": "How the AI feature authenticates to downstream tools and connectors.",
+      "enum": [
+        "not_applicable",
+        "per_user_delegated",
+        "shared_service_account",
+        "unknown"
+      ],
+      "title": "AgentIdentityModel",
+      "type": "string"
+    },
+    "AgenticCapabilities": {
+      "additionalProperties": false,
+      "description": "Dimension 4: action & tool execution (agentic surface).",
+      "properties": {
+        "can_execute_actions": {
+          "title": "Can Execute Actions",
+          "type": "boolean"
+        },
+        "action_privilege_level": {
+          "$ref": "#/$defs/ActionPrivilege",
+          "default": "read_only"
+        },
+        "connected_tools_or_mcp": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Connected Tools Or Mcp",
+          "type": "array"
+        },
+        "human_in_the_loop_required": {
+          "default": true,
+          "title": "Human In The Loop Required",
+          "type": "boolean"
+        },
+        "agent_identity_model": {
+          "$ref": "#/$defs/AgentIdentityModel",
+          "default": "unknown"
+        },
+        "oauth_scopes": {
+          "description": "OAuth scopes or API permissions granted to the AI feature or its connectors.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Oauth Scopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "can_execute_actions"
+      ],
+      "title": "AgenticCapabilities",
+      "type": "object"
+    },
+    "BusinessCriticality": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "BusinessCriticality",
+      "type": "string"
+    },
+    "CompensatingControls": {
+      "additionalProperties": false,
+      "description": "Explicitly enabled compensating controls.\n\nEach control is mapped to one or more MITRE ATLAS mitigations in\n``knowledge/compensating_controls.yaml``. Only controls set to ``true`` reduce\nlikelihood, and only for kill chains whose rule lists the control.",
+      "properties": {
+        "output_link_and_image_sanitization": {
+          "default": false,
+          "title": "Output Link And Image Sanitization",
+          "type": "boolean"
+        },
+        "generative_ai_guardrails": {
+          "default": false,
+          "title": "Generative Ai Guardrails",
+          "type": "boolean"
+        },
+        "restrict_tool_invocation_on_untrusted_data": {
+          "default": false,
+          "title": "Restrict Tool Invocation On Untrusted Data",
+          "type": "boolean"
+        },
+        "tool_allowlisting_and_least_privilege": {
+          "default": false,
+          "title": "Tool Allowlisting And Least Privilege",
+          "type": "boolean"
+        },
+        "input_output_validation_for_agent_components": {
+          "default": false,
+          "title": "Input Output Validation For Agent Components",
+          "type": "boolean"
+        },
+        "per_user_delegated_tool_access": {
+          "default": false,
+          "title": "Per User Delegated Tool Access",
+          "type": "boolean"
+        },
+        "memory_hardening": {
+          "default": false,
+          "title": "Memory Hardening",
+          "type": "boolean"
+        },
+        "agent_component_segmentation": {
+          "default": false,
+          "title": "Agent Component Segmentation",
+          "type": "boolean"
+        },
+        "rag_source_provenance_and_integrity": {
+          "default": false,
+          "title": "Rag Source Provenance And Integrity",
+          "type": "boolean"
+        },
+        "connector_artifact_verification": {
+          "default": false,
+          "title": "Connector Artifact Verification",
+          "type": "boolean"
+        },
+        "ai_bill_of_materials": {
+          "default": false,
+          "title": "Ai Bill Of Materials",
+          "type": "boolean"
+        },
+        "ai_telemetry_monitoring": {
+          "default": false,
+          "title": "Ai Telemetry Monitoring",
+          "type": "boolean"
+        },
+        "agent_scope_drift_detection": {
+          "default": false,
+          "title": "Agent Scope Drift Detection",
+          "type": "boolean"
+        },
+        "ai_red_team_exercises": {
+          "default": false,
+          "title": "Ai Red Team Exercises",
+          "type": "boolean"
+        },
+        "user_awareness_training": {
+          "default": false,
+          "title": "User Awareness Training",
+          "type": "boolean"
+        },
+        "control_evidence": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Optional free-text evidence per control key, carried into the risk register.",
+          "title": "Control Evidence",
+          "type": "object"
+        }
+      },
+      "title": "CompensatingControls",
+      "type": "object"
+    },
+    "CustomInstructionsEditableBy": {
+      "enum": [
+        "nobody",
+        "admins_only",
+        "any_user"
+      ],
+      "title": "CustomInstructionsEditableBy",
+      "type": "string"
+    },
+    "DeploymentType": {
+      "enum": [
+        "saas",
+        "self_hosted",
+        "local"
+      ],
+      "title": "DeploymentType",
+      "type": "string"
+    },
+    "ExtensionsAndSupplyChain": {
+      "additionalProperties": false,
+      "description": "Third-party plugins, connectors and MCP servers.",
+      "properties": {
+        "third_party_connectors_or_mcp_in_use": {
+          "title": "Third Party Connectors Or Mcp In Use",
+          "type": "boolean"
+        },
+        "users_can_install_connectors": {
+          "default": false,
+          "title": "Users Can Install Connectors",
+          "type": "boolean"
+        },
+        "connector_vetting_process": {
+          "$ref": "#/$defs/VettingProcess",
+          "default": "none"
+        },
+        "connector_versions_pinned": {
+          "default": false,
+          "title": "Connector Versions Pinned",
+          "type": "boolean"
+        },
+        "connector_inventory_maintained": {
+          "default": false,
+          "title": "Connector Inventory Maintained",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "third_party_connectors_or_mcp_in_use"
+      ],
+      "title": "ExtensionsAndSupplyChain",
+      "type": "object"
+    },
+    "Framework": {
+      "enum": [
+        "MITRE_ATLAS",
+        "OWASP_LLM",
+        "OWASP_AGENTIC",
+        "NIST_AI_RMF"
+      ],
+      "title": "Framework",
+      "type": "string"
+    },
+    "GovernanceAndTelemetry": {
+      "additionalProperties": false,
+      "description": "Dimension 5: vendor governance & telemetry.",
+      "properties": {
+        "zero_data_retention_enforced": {
+          "title": "Zero Data Retention Enforced",
+          "type": "boolean"
+        },
+        "model_training_opt_out_verified": {
+          "title": "Model Training Opt Out Verified",
+          "type": "boolean"
+        },
+        "renders_external_markdown_or_links": {
+          "title": "Renders External Markdown Or Links",
+          "type": "boolean"
+        },
+        "dlp_on_prompts_and_outputs": {
+          "title": "Dlp On Prompts And Outputs",
+          "type": "boolean"
+        },
+        "siem_audit_log_integration": {
+          "title": "Siem Audit Log Integration",
+          "type": "boolean"
+        },
+        "ai_interaction_logging": {
+          "default": false,
+          "description": "Prompts and responses are logged somewhere you can query (a SIEM, vendor audit log, or a local JSONL file).",
+          "title": "Ai Interaction Logging",
+          "type": "boolean"
+        },
+        "retrieval_and_tool_call_logging": {
+          "default": false,
+          "description": "Retrieved document IDs and tool/action invocations are logged.",
+          "title": "Retrieval And Tool Call Logging",
+          "type": "boolean"
+        },
+        "subprocessors_and_model_providers_disclosed": {
+          "default": false,
+          "title": "Subprocessors And Model Providers Disclosed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "zero_data_retention_enforced",
+        "model_training_opt_out_verified",
+        "renders_external_markdown_or_links",
+        "dlp_on_prompts_and_outputs",
+        "siem_audit_log_integration"
+      ],
+      "title": "GovernanceAndTelemetry",
+      "type": "object"
+    },
+    "Grounding": {
+      "additionalProperties": false,
+      "description": "Dimension 1: data grounding & context scope.",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/GroundingMode"
+        },
+        "connected_sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Connected Sources",
+          "type": "array"
+        },
+        "indexes_historical_unlabelled_data": {
+          "default": false,
+          "title": "Indexes Historical Unlabelled Data",
+          "type": "boolean"
+        },
+        "web_browsing_or_live_url_fetch": {
+          "default": false,
+          "description": "The AI can fetch arbitrary web pages or URLs at answer time.",
+          "title": "Web Browsing Or Live Url Fetch",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "Grounding",
+      "type": "object"
+    },
+    "GroundingMode": {
+      "enum": [
+        "none",
+        "current_record_only",
+        "cross_record_rag",
+        "enterprise_wide_connectors"
+      ],
+      "title": "GroundingMode",
+      "type": "string"
+    },
+    "MemoryAndPersistence": {
+      "additionalProperties": false,
+      "description": "Persistent memory, custom instructions and write-back into knowledge stores.",
+      "properties": {
+        "persistent_memory_enabled": {
+          "title": "Persistent Memory Enabled",
+          "type": "boolean"
+        },
+        "memory_shared_across_users": {
+          "default": false,
+          "title": "Memory Shared Across Users",
+          "type": "boolean"
+        },
+        "custom_instructions_editable_by": {
+          "$ref": "#/$defs/CustomInstructionsEditableBy",
+          "default": "admins_only"
+        },
+        "ai_outputs_written_back_to_indexed_sources": {
+          "default": false,
+          "title": "Ai Outputs Written Back To Indexed Sources",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "persistent_memory_enabled"
+      ],
+      "title": "MemoryAndPersistence",
+      "type": "object"
+    },
+    "Organization": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "risk_appetite": {
+          "$ref": "#/$defs/RiskAppetite",
+          "default": "moderate"
+        },
+        "target_frameworks": {
+          "items": {
+            "$ref": "#/$defs/Framework"
+          },
+          "title": "Target Frameworks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Organization",
+      "type": "object"
+    },
+    "RiskAppetite": {
+      "enum": [
+        "low",
+        "moderate",
+        "high"
+      ],
+      "title": "RiskAppetite",
+      "type": "string"
+    },
+    "SaaSApplication": {
+      "additionalProperties": false,
+      "properties": {
+        "app_id": {
+          "description": "Stable slug, e.g. 'crm-ai-01'.",
+          "title": "App Id",
+          "type": "string"
+        },
+        "app_name": {
+          "title": "App Name",
+          "type": "string"
+        },
+        "vendor": {
+          "title": "Vendor",
+          "type": "string"
+        },
+        "deployment_type": {
+          "$ref": "#/$defs/DeploymentType",
+          "default": "saas"
+        },
+        "business_criticality": {
+          "$ref": "#/$defs/BusinessCriticality"
+        },
+        "data_classification": {
+          "description": "Data labels processed by the AI feature. Known labels and aliases are defined in knowledge/data_sensitivity.yaml; unknown labels raise a warning.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Data Classification",
+          "type": "array"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "grounding": {
+          "$ref": "#/$defs/Grounding"
+        },
+        "untrusted_inputs": {
+          "$ref": "#/$defs/UntrustedInputs"
+        },
+        "access_control": {
+          "$ref": "#/$defs/AccessControl"
+        },
+        "agentic_capabilities": {
+          "$ref": "#/$defs/AgenticCapabilities"
+        },
+        "governance_and_telemetry": {
+          "$ref": "#/$defs/GovernanceAndTelemetry"
+        },
+        "memory_and_persistence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MemoryAndPersistence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "extensions_and_supply_chain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtensionsAndSupplyChain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "compensating_controls": {
+          "$ref": "#/$defs/CompensatingControls"
+        }
+      },
+      "required": [
+        "app_id",
+        "app_name",
+        "vendor",
+        "business_criticality",
+        "data_classification",
+        "grounding",
+        "untrusted_inputs",
+        "access_control",
+        "agentic_capabilities",
+        "governance_and_telemetry"
+      ],
+      "title": "SaaSApplication",
+      "type": "object"
+    },
+    "UntrustedInputs": {
+      "additionalProperties": false,
+      "description": "Dimension 2: untrusted input ingestion.",
+      "properties": {
+        "accepts_external_content": {
+          "title": "Accepts External Content",
+          "type": "boolean"
+        },
+        "channels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Channels",
+          "type": "array"
+        },
+        "auto_summarization_or_background_indexing": {
+          "default": false,
+          "title": "Auto Summarization Or Background Indexing",
+          "type": "boolean"
+        },
+        "multimodal_inputs": {
+          "default": false,
+          "description": "Images, audio, PDFs or other non-text inputs are processed.",
+          "title": "Multimodal Inputs",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "accepts_external_content"
+      ],
+      "title": "UntrustedInputs",
+      "type": "object"
+    },
+    "VettingProcess": {
+      "enum": [
+        "none",
+        "ad_hoc",
+        "formal_review"
+      ],
+      "title": "VettingProcess",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Top-level manifest: one organization and one or more AI-enabled applications.",
+  "properties": {
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "organization": {
+      "$ref": "#/$defs/Organization"
+    },
+    "saas_applications": {
+      "items": {
+        "$ref": "#/$defs/SaaSApplication"
+      },
+      "minItems": 1,
+      "title": "Saas Applications",
+      "type": "array"
+    }
+  },
+  "required": [
+    "organization",
+    "saas_applications"
+  ],
+  "title": "SaaS AI Portfolio Manifest",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://saas-ai-threat-modeler.local/schemas/saas_portfolio.schema.json"
+}

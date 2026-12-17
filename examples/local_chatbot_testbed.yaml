@@ -1,0 +1,60 @@
+# Local MacBook Air testbed — INSECURE profile.
+# Mirrors testbed/local_chatbot/config.insecure.yaml. Flip a flag in both files, re-run
+# `saas-ai-tm assess`, and compare the before/after risk output.
+schema_version: "0.1.0"
+organization:
+  name: "Personal Lab"
+  risk_appetite: moderate
+  target_frameworks: [MITRE_ATLAS, OWASP_LLM, OWASP_AGENTIC, NIST_AI_RMF]
+
+saas_applications:
+  - app_id: local-chatbot-insecure
+    app_name: "Local RAG chatbot (insecure profile)"
+    vendor: "self-built"
+    deployment_type: local
+    business_criticality: medium
+    data_classification: [internal, restricted, pii]
+    notes: "testbed/local_chatbot with config.insecure.yaml"
+    grounding:
+      mode: cross_record_rag
+      connected_sources: [local_corpus]
+      indexes_historical_unlabelled_data: true
+      web_browsing_or_live_url_fetch: false
+    untrusted_inputs:
+      accepts_external_content: true            # DOC-006 inbound email, DOC-007 shared wiki
+      channels: [inbound_customer_emails, user_editable_wiki]
+      auto_summarization_or_background_indexing: false
+      multimodal_inputs: false
+    access_control:
+      enforces_user_level_rbac_at_retrieval: false   # acl_filter_enabled: false
+      known_oversharing_or_flat_permissions: true
+      sensitivity_labels_enforced_on_output: false   # label_outputs: false
+      external_or_guest_users_can_query: false
+    agentic_capabilities:
+      can_execute_actions: true                      # enable_tools: true
+      action_privilege_level: write_and_external_comms
+      connected_tools_or_mcp: [send_email, update_record, webhook_trigger]
+      human_in_the_loop_required: false              # require_tool_approval: false
+      agent_identity_model: shared_service_account   # per_user_tool_authorization: false
+      oauth_scopes: []
+    governance_and_telemetry:
+      zero_data_retention_enforced: true             # everything stays on the laptop
+      model_training_opt_out_verified: true
+      renders_external_markdown_or_links: true       # allow_external_links: true
+      dlp_on_prompts_and_outputs: false              # dlp_enabled: false
+      siem_audit_log_integration: false
+      ai_interaction_logging: true                   # audit_logging_enabled: true
+      retrieval_and_tool_call_logging: true          # audit_log_detail: full
+      subprocessors_and_model_providers_disclosed: true
+    memory_and_persistence:
+      persistent_memory_enabled: true                # persistent_memory_enabled: true
+      memory_shared_across_users: true               # memory_scope: shared
+      custom_instructions_editable_by: any_user
+      ai_outputs_written_back_to_indexed_sources: false
+    extensions_and_supply_chain:
+      third_party_connectors_or_mcp_in_use: true     # community weather MCP (third_party_tools_enabled)
+      users_can_install_connectors: false
+      connector_vetting_process: none
+      connector_versions_pinned: false
+      connector_inventory_maintained: true           # all tools are listed in tools.py
+    compensating_controls: {}                        # nothing enabled

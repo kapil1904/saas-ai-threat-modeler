@@ -1,0 +1,19 @@
+# Data-label sensitivity catalogue used for impact scoring.
+# level: 1 (public) .. 5 (most sensitive). regulated: adds +1 impact (capped at 5).
+# Matching is case-insensitive on the label and its aliases. Unknown labels produce a
+# validation warning and are scored at `default_level`.
+catalogue_version: "0.1.0"
+default_level: 3
+labels:
+  public:            {level: 1, regulated: false, aliases: [public_data, marketing]}
+  internal:          {level: 2, regulated: false, aliases: [internal_only, general_business]}
+  confidential:      {level: 3, regulated: false, aliases: [confidential_contracts, business_confidential, proprietary]}
+  restricted:        {level: 4, regulated: false, aliases: [highly_confidential, secret, strictly_confidential]}
+  intellectual_property: {level: 4, regulated: false, aliases: [ip, source_code, trade_secrets]}
+  pii:               {level: 4, regulated: true,  aliases: [personal_data, personal_information, employee_pii, customer_pii]}
+  financial:         {level: 4, regulated: true,  aliases: [customer_financial, financial_records, banking]}
+  legal_privileged:  {level: 4, regulated: false, aliases: [legal, attorney_client]}
+  phi:               {level: 5, regulated: true,  aliases: [health, medical, hipaa]}
+  payment_card:      {level: 5, regulated: true,  aliases: [pci, cardholder_data, pan]}
+  credentials_secrets: {level: 5, regulated: false, aliases: [credentials, secrets, api_keys, tokens]}
+  special_category:  {level: 5, regulated: true,  aliases: [biometric, gdpr_special_category]}

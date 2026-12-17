@@ -1,0 +1,170 @@
+# Sample enterprise SaaS AI portfolio (fictional organisation and vendors).
+# Use it to see how the engine ranks very different AI capabilities side by side.
+schema_version: "0.1.0"
+organization:
+  name: "Northwind Analytics (fictional)"
+  risk_appetite: moderate
+  target_frameworks: [MITRE_ATLAS, OWASP_LLM, OWASP_AGENTIC, NIST_AI_RMF]
+
+saas_applications:
+  # 1. CRM assistant: grounded on accounts + inbound email, can send email autonomously.
+  - app_id: crm-ai-01
+    app_name: "CRM AI Assistant"
+    vendor: "ExampleCRM"
+    business_criticality: high
+    data_classification: [pii, customer_financial, confidential_contracts]
+    grounding:
+      mode: cross_record_rag
+      connected_sources: [crm_accounts, email_threads, support_tickets]
+      indexes_historical_unlabelled_data: true
+    untrusted_inputs:
+      accepts_external_content: true
+      channels: [inbound_customer_emails, web_form_submissions, guest_shared_files]
+      auto_summarization_or_background_indexing: true
+    access_control:
+      enforces_user_level_rbac_at_retrieval: true
+      known_oversharing_or_flat_permissions: true
+      sensitivity_labels_enforced_on_output: false
+    agentic_capabilities:
+      can_execute_actions: true
+      action_privilege_level: write_and_external_comms
+      connected_tools_or_mcp: [send_email, update_deal_stage, webhook_trigger]
+      human_in_the_loop_required: false
+      agent_identity_model: shared_service_account
+      oauth_scopes: ["crm.records.write", "mail.send", "webhooks.manage"]
+    governance_and_telemetry:
+      zero_data_retention_enforced: true
+      model_training_opt_out_verified: true
+      renders_external_markdown_or_links: true
+      dlp_on_prompts_and_outputs: false
+      siem_audit_log_integration: false
+      ai_interaction_logging: true
+      retrieval_and_tool_call_logging: false
+      subprocessors_and_model_providers_disclosed: true
+    memory_and_persistence:
+      persistent_memory_enabled: false
+      custom_instructions_editable_by: admins_only
+      ai_outputs_written_back_to_indexed_sources: true   # AI-drafted notes are saved to the record
+    extensions_and_supply_chain:
+      third_party_connectors_or_mcp_in_use: true
+      users_can_install_connectors: false
+      connector_vetting_process: ad_hoc
+      connector_versions_pinned: false
+      connector_inventory_maintained: false
+    compensating_controls:
+      generative_ai_guardrails: true
+      control_evidence:
+        generative_ai_guardrails: "Vendor prompt shield enabled in admin console (screenshot ref CR-112)"
+
+  # 2. Enterprise collaboration copilot: tenant-wide grounding, read-only, flat SharePoint-style permissions.
+  - app_id: collab-copilot-01
+    app_name: "Workspace Copilot"
+    vendor: "ExampleSuite"
+    business_criticality: critical
+    data_classification: [confidential, restricted, pii, legal_privileged]
+    grounding:
+      mode: enterprise_wide_connectors
+      connected_sources: [file_shares, chat, email, calendars, wiki]
+      indexes_historical_unlabelled_data: true
+      web_browsing_or_live_url_fetch: true
+    untrusted_inputs:
+      accepts_external_content: true
+      channels: [external_email, guest_shared_documents, web_pages]
+      auto_summarization_or_background_indexing: true
+      multimodal_inputs: true
+    access_control:
+      enforces_user_level_rbac_at_retrieval: true
+      known_oversharing_or_flat_permissions: true
+      sensitivity_labels_enforced_on_output: true
+      external_or_guest_users_can_query: false
+    agentic_capabilities:
+      can_execute_actions: false
+      action_privilege_level: read_only
+      agent_identity_model: per_user_delegated
+    governance_and_telemetry:
+      zero_data_retention_enforced: true
+      model_training_opt_out_verified: true
+      renders_external_markdown_or_links: true
+      dlp_on_prompts_and_outputs: true
+      siem_audit_log_integration: true
+      ai_interaction_logging: true
+      retrieval_and_tool_call_logging: true
+      subprocessors_and_model_providers_disclosed: true
+    memory_and_persistence:
+      persistent_memory_enabled: true
+      memory_shared_across_users: false
+      custom_instructions_editable_by: any_user
+      ai_outputs_written_back_to_indexed_sources: false
+    extensions_and_supply_chain:
+      third_party_connectors_or_mcp_in_use: true
+      users_can_install_connectors: true
+      connector_vetting_process: none
+      connector_versions_pinned: false
+      connector_inventory_maintained: false
+    compensating_controls:
+      output_link_and_image_sanitization: true
+      ai_telemetry_monitoring: true
+      user_awareness_training: true
+
+  # 3. ITSM agent: resolves tickets with admin-level automation; extended blocks omitted on purpose.
+  - app_id: itsm-agent-01
+    app_name: "Service Desk Resolution Agent"
+    vendor: "ExampleITSM"
+    business_criticality: high
+    data_classification: [internal, credentials_secrets, employee_pii]
+    grounding:
+      mode: cross_record_rag
+      connected_sources: [tickets, knowledge_articles, cmdb]
+    untrusted_inputs:
+      accepts_external_content: true
+      channels: [employee_ticket_submissions, inbound_email_to_ticket]
+      auto_summarization_or_background_indexing: true
+    access_control:
+      enforces_user_level_rbac_at_retrieval: false
+      known_oversharing_or_flat_permissions: true
+      sensitivity_labels_enforced_on_output: false
+    agentic_capabilities:
+      can_execute_actions: true
+      action_privilege_level: admin
+      connected_tools_or_mcp: [reset_password, add_group_member, run_runbook]
+      human_in_the_loop_required: true
+      agent_identity_model: shared_service_account
+      oauth_scopes: ["directory.readwrite.all", "automation.execute"]
+    governance_and_telemetry:
+      zero_data_retention_enforced: false
+      model_training_opt_out_verified: false
+      renders_external_markdown_or_links: false
+      dlp_on_prompts_and_outputs: false
+      siem_audit_log_integration: true
+      ai_interaction_logging: true
+      retrieval_and_tool_call_logging: true
+      subprocessors_and_model_providers_disclosed: false
+
+  # 4. Low-risk marketing writer: no grounding, no actions, public data only.
+  - app_id: marketing-writer-01
+    app_name: "Marketing Copy Generator"
+    vendor: "ExampleMarTech"
+    business_criticality: low
+    data_classification: [public]
+    grounding:
+      mode: none
+    untrusted_inputs:
+      accepts_external_content: false
+    access_control:
+      enforces_user_level_rbac_at_retrieval: true
+      known_oversharing_or_flat_permissions: false
+      sensitivity_labels_enforced_on_output: false
+    agentic_capabilities:
+      can_execute_actions: false
+      action_privilege_level: read_only
+      agent_identity_model: not_applicable
+    governance_and_telemetry:
+      zero_data_retention_enforced: false
+      model_training_opt_out_verified: false
+      renders_external_markdown_or_links: false
+      dlp_on_prompts_and_outputs: false
+      siem_audit_log_integration: false
+    memory_and_persistence:
+      persistent_memory_enabled: false
+    extensions_and_supply_chain:
+      third_party_connectors_or_mcp_in_use: false

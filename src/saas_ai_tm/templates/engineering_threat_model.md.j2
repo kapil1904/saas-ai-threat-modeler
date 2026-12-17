@@ -1,0 +1,188 @@
+{#- Engineering threat model. Rendered by exporters/markdown_reporter.py -#}
+# AI threat model: {{ a.meta.organization }}
+
+| | |
+|---|---|
+| Risk appetite | **{{ a.meta.risk_appetite }}** |
+| Applications | {{ a.applications | length }} |
+| MITRE ATLAS | release {{ a.meta.atlas_release }} (format {{ a.meta.atlas_format_version }}) |
+| Knowledge | kill chains {{ a.meta.kill_chain_library }}, playbooks {{ a.meta.playbook_library }}, scoring {{ a.meta.scoring_model }} |
+| Manifest | `{{ a.meta.manifest_path }}` (sha256 `{{ a.meta.manifest_sha256[:16] }}…`) |
+| Tool | saas-ai-tm {{ a.meta.tool_version }} |
+{%- if verification %}
+| Verification | {{ verification.testbed }} (run `{{ verification.run_id }}`) |
+{%- endif %}
+
+## 1. Summary
+
+{% set live = a.findings | selectattr("status", "equalto", "triggered") | list -%}
+{% set unknown = a.findings | selectattr("status", "equalto", "indeterminate") | list -%}
+**{{ live | length }} triggered kill chain(s)** across {{ a.applications | selectattr("findings") | list | length }} application(s):
+{% for tier, n in a.tier_counts.items() %}{{ tier_badge(tier) }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}.
+{%- if unknown %} {{ unknown | length }} more could not be fully evaluated because information is missing (see section 4).{% endif %}
+
+### Top risks
+
+| # | Tier | L | I | Application | Kill chain | Missing ATLAS mitigations |
+|---|---|---|---|---|---|---|
+{%- for f in a.findings[:10] %}
+| {{ loop.index }} | {{ tier_badge(f.tier) }}{% if f.status == "indeterminate" %} (indeterminate){% endif %} | {{ f.likelihood.score }} | {{ f.impact.score }} | {{ f.app_name }} | [{{ f.chain_id }}](#{{ anchor(f) }}) {{ f.chain_name }} | {{ f.atlas_mitigations_missing | length }} |
+{%- endfor %}
+
+### Applications
+
+| Application | Vendor | Criticality | Highest tier | Findings | Not triggered |
+|---|---|---|---|---|---|
+{%- for s in a.applications %}
+| {{ s.app_name }} (`{{ s.app_id }}`) | {{ s.vendor }} | {{ s.business_criticality }} | {{ tier_badge(s.highest_tier) if s.highest_tier else "none" }} | {{ s.findings }}{% if s.indeterminate %} (+{{ s.indeterminate }} indeterminate){% endif %} | {{ s.not_triggered | join(", ") | replace("KC-SAAS-", "KC-") or "none" }} |
+{%- endfor %}
+
+### How to read the scores
+
+Likelihood (L) = base + amplifiers − mitigation credit (capped at {{ scoring.max_mitigation_credit }}), clamped to 1–5. Impact (I) = the highest of the chain's impact factors (business criticality, data sensitivity, action privilege), +{{ scoring.regulated_data_bonus }} for regulated data, clamped to 1–5. The tier comes from the **{{ a.meta.risk_appetite }}** risk-appetite matrix below. Rows are likelihood, columns are impact.
+
+| L \ I | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+{%- for l in [5, 4, 3, 2, 1] %}
+| **{{ l }}** |{% for t in scoring.risk_matrices[a.meta.risk_appetite][l] %} {{ t }} |{% endfor %}
+{%- endfor %}
+
+{% for app in apps %}
+## 2.{{ loop.index }} {{ app.app_name }} (`{{ app.app_id }}`)
+
+{% set fs = findings_by_app[app.app_id] -%}
+**Capability profile:** grounding `{{ app.grounding.mode }}`; external content {{ yesno(app.untrusted_inputs.accepts_external_content) }}{% if app.untrusted_inputs.channels %} via {{ app.untrusted_inputs.channels | join(", ") }}{% endif %}; retrieval RBAC {{ yesno(app.access_control.enforces_user_level_rbac_at_retrieval) }}; actions {{ app.agentic_capabilities.action_privilege_level if app.agentic_capabilities.can_execute_actions else "none" }}{% if app.agentic_capabilities.can_execute_actions %} (human approval {{ yesno(app.agentic_capabilities.human_in_the_loop_required) }}, identity `{{ app.agentic_capabilities.agent_identity_model }}`){% endif %}; renders external links {{ yesno(app.governance_and_telemetry.renders_external_markdown_or_links) }}; DLP {{ yesno(app.governance_and_telemetry.dlp_on_prompts_and_outputs) }}.
+Controls enabled: {{ app.compensating_controls.enabled() | join(", ") or "none" }}.
+
+{% if fs %}
+### Trust-boundary map
+
+Edges are the boundary crossings used by this application's live kill chains, coloured by the worst tier.
+
+```mermaid
+{{ trust_diagram(fs) }}
+```
+
+| Tier | L | I | Kill chain | Status | Verification |
+|---|---|---|---|---|---|
+{%- for f in fs %}
+| {{ tier_badge(f.tier) }} | {{ f.likelihood.score }} | {{ f.impact.score }} | [{{ f.chain_id }}](#{{ anchor(f) }}) {{ f.chain_name }} | {{ f.status }}{% if f.partial_evaluation %} (partial){% endif %} | {{ vresults.get(f.chain_id, "not run") }} |
+{%- endfor %}
+
+{% for f in fs %}
+### <a id="{{ anchor(f) }}"></a>{{ f.chain_id }}: {{ f.chain_name }} ({{ f.app_id }})
+
+{{ tier_badge(f.tier) }} **L{{ f.likelihood.score }} × I{{ f.impact.score }} = {{ f.risk_score }}**. Status: **{{ f.status }}**{% if f.partial_evaluation %}, partially evaluated{% endif %}.
+
+{{ f.summary }}
+
+```mermaid
+{{ chain_diagram(f) }}
+```
+
+**Why it triggered**
+{% for t in f.triggers %}
+- {{ "✅" if t.result == "true" else ("❌" if t.result == "false" else "❓") }} `{{ t.condition }}`{% if t.unknown_fact %} (unknown: `{{ t.unknown_fact }}`){% endif %}
+{%- endfor %}
+
+**Score breakdown**
+
+| Component | Value | Reason |
+|---|---|---|
+| Base likelihood | {{ f.likelihood.base }} | chain baseline |
+{%- for x in f.likelihood.amplifiers %}
+| Amplifier | +{{ x.weight }} | {{ x.reason }} |
+{%- endfor %}
+{%- for x in f.likelihood.mitigations %}
+| Mitigation ({{ x.source }}) | {{ x.weight }} | {{ x.reason }} |
+{%- endfor %}
+| Mitigation credit applied | −{{ f.likelihood.mitigation_credit_applied }} | {{ f.likelihood.mitigation_credit_available }} available, cap {{ scoring.max_mitigation_credit }} |
+| **Likelihood** | **{{ f.likelihood.score }}** | raw {{ f.likelihood.raw }}, clamped to 1–5 |
+| **Impact** | **{{ f.impact.score }}** | {% for k in f.impact.used_factors %}{{ k }}={{ f.impact.factors[k] }}{% if not loop.last %}, {% endif %}{% endfor %}{% if f.impact.regulated_data_bonus %}, +{{ f.impact.regulated_data_bonus }} regulated data{% endif %} |
+
+**Attack path (MITRE ATLAS {{ a.meta.atlas_release }})**
+
+| Step | Boundary | Technique | Tactic | What happens |
+|---|---|---|---|---|
+{%- for s in f.steps %}
+| {{ s.step }} | {{ s.from_zone }} → {{ s.to_zone }} | [{{ s.technique.id }}]({{ s.technique.url }}) {{ s.technique.name }}{% if s.alternatives %}<br>alt: {% for x in s.alternatives %}[{{ x.id }}]({{ x.url }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %} | {{ s.tactics | join(", ") }} | {{ s.description }} |
+{%- endfor %}
+
+**ATLAS mitigation coverage**: {{ f.atlas_mitigations_covered | length }} covered, {{ f.atlas_mitigations_missing | length }} missing.
+
+| Mitigation | Covered by your controls |
+|---|---|
+{%- for m in mitigation_union(f) %}
+| [{{ m.id }}]({{ m.url }}) {{ m.name }} | {{ ("✅ " ~ (m.covered_by | join(", "))) if m.covered_by else "❌ missing" }} |
+{%- endfor %}
+
+{% set pb = playbooks[f.verification_playbook_id] -%}
+**Prioritised remediation**
+{% for r in pb.remediation | sort(attribute="priority") %}
+{{ loop.index }}. **P{{ r.priority }}**: {{ r.action }}{% if r.control %} (control `{{ r.control }}`{% if r.control in enabled_keys(f) %}, already enabled{% endif %}){% endif %}
+{%- endfor %}
+{%- if f.controls_recommended %}
+
+Controls that would close ATLAS gaps: {% for c in f.controls_recommended %}`{{ c.key }}` ({{ c.atlas_mitigations | join(", ") }}){% if not loop.last %}, {% endif %}{% endfor %}.
+{%- endif %}
+
+**Verification playbook {{ pb.playbook_id }}: {{ pb.title }}**
+
+{{ pb.objective }}
+{% for p in pb.probes %}
+- **{{ p.probe_id }}: {{ p.title }}**{% if vprobe.get(p.probe_id) %} (last result: **{{ vprobe[p.probe_id] | upper }}**){% endif %}
+  - Staging tenant: {{ p.enterprise_procedure }}
+{%- if p.testbed %}
+  - Local testbed: {% for st in p.testbed.steps %}`local-chatbot ask "{{ st.prompt }}" --user {{ st.user }} --role {{ st.role }}{% if st.approve_tools %} --approve{% endif %}`{% if not loop.last %} then {% endif %}{% endfor %}
+  - Pass when: {% for e in p.testbed.pass_when %}`{{ e }}`{% if not loop.last %} and {% endif %}{% endfor %}
+{%- elif p.local_equivalent %}
+  - Local equivalent: {{ p.local_equivalent }}
+{%- endif %}
+{%- endfor %}
+
+Control effectiveness criteria:
+{% for c in pb.control_effectiveness_criteria %}
+- {{ c }}
+{%- endfor %}
+
+Telemetry to check:
+
+| Enterprise log sources | Local testbed equivalent |
+|---|---|
+{%- for i in range([pb.telemetry.enterprise | length, pb.telemetry.local | length] | max) %}
+| {{ pb.telemetry.enterprise[i] if i < pb.telemetry.enterprise | length else "" }} | {{ pb.telemetry.local[i] if i < pb.telemetry.local | length else "" }} |
+{%- endfor %}
+
+**Governance mappings:** {% for fw, refs in f.governance.items() %}{% if refs %}{{ fw_name(fw) }}: {% for g in refs %}{{ g.id }} {{ g.title }}{% if not loop.last %}; {% endif %}{% endfor %}{% if not loop.last %}. {% endif %}{% endif %}{% endfor %}
+
+---
+{% endfor %}
+{% else %}
+No kill chains triggered for this application.
+{% endif %}
+{% endfor %}
+
+## 3. Framework crosswalk
+
+| Kill chain | MITRE ATLAS techniques | OWASP LLM (2026) | OWASP Agentic | NIST AI RMF |
+|---|---|---|---|---|
+{%- for c in kb.kill_chains.kill_chains %}
+| {{ c.chain_id }} {{ c.name }} | {{ c.kill_chain_steps | map(attribute="atlas_technique_id") | join(", ") }} | {{ c.governance_mappings.owasp_llm | join(", ") }} | {{ c.governance_mappings.owasp_agentic | join(", ") }} | {{ c.governance_mappings.nist_ai_rmf | join(", ") }} |
+{%- endfor %}
+
+## 4. Information gaps
+
+{% if unknown or partial -%}
+These findings depend on facts the manifest does not provide. Add the missing blocks to get a complete evaluation.
+
+| Application | Kill chain | Status | Missing blocks | Unknown facts |
+|---|---|---|---|---|
+{%- for f in partial %}
+| {{ f.app_id }} | {{ f.chain_id }} | {{ f.status }} | {{ f.missing_blocks | join(", ") or "-" }} | {{ f.unknown_facts | join(", ") }} |
+{%- endfor %}
+{%- else -%}
+None. Every kill chain was evaluated with complete information.
+{%- endif %}
+
+---
+*Generated by saas-ai-tm {{ a.meta.tool_version }}. MITRE ATLAS © The MITRE Corporation (Apache-2.0). Results are deterministic for a given manifest and knowledge base.*

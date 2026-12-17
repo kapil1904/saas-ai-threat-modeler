@@ -1,0 +1,97 @@
+# Compensating-control catalogue.
+#
+# Each key must match a field of `compensating_controls` in the manifest (models.py).
+# `atlas_mitigations` anchors the control to MITRE ATLAS mitigations so that the engine
+# can (a) credit a control only against kill-chain steps whose ATLAS technique it
+# mitigates, and (b) recommend the missing ATLAS mitigations for every finding.
+# `saas-ai-tm validate-knowledge` fails if a key or mitigation ID is unknown.
+catalogue_version: "0.1.0"
+controls:
+  output_link_and_image_sanitization:
+    title: Output link & image sanitisation
+    description: >-
+      AI responses are post-processed so that external URLs, markdown images and
+      auto-loading resources are stripped, neutralised or restricted to an allow-list.
+    atlas_mitigations: [AML.M0020, AML.M0033]
+  generative_ai_guardrails:
+    title: Generative AI guardrails (prompt-injection / content filters)
+    description: >-
+      A guardrail layer inspects prompts, retrieved context and responses for injection
+      patterns and policy violations before they reach the model or the user.
+    atlas_mitigations: [AML.M0020, AML.M0021]
+  restrict_tool_invocation_on_untrusted_data:
+    title: Restrict tool invocation on untrusted data
+    description: >-
+      When untrusted content is in the context window, tool calls are disabled,
+      downgraded to read-only, or require explicit user confirmation.
+    atlas_mitigations: [AML.M0030]
+  tool_allowlisting_and_least_privilege:
+    title: Tool allow-listing & least privilege
+    description: >-
+      Only an approved set of tools/actions is exposed to the AI, each with the minimum
+      scopes needed; high-impact actions are not exposed at all.
+    atlas_mitigations: [AML.M0026, AML.M0028]
+  input_output_validation_for_agent_components:
+    title: Input/output validation for agent components
+    description: >-
+      Tool arguments, tool results and inter-agent messages are schema-validated and
+      sanitised before use.
+    atlas_mitigations: [AML.M0033]
+  per_user_delegated_tool_access:
+    title: Per-user delegated tool access
+    description: >-
+      Tools and connectors run with the invoking user's own delegated identity and
+      permissions rather than a shared service account.
+    atlas_mitigations: [AML.M0027, AML.M0019]
+  memory_hardening:
+    title: Memory hardening
+    description: >-
+      Persistent memory and custom instructions are scoped per user, reviewable, writable
+      only through trusted paths, and screened for instructions.
+    atlas_mitigations: [AML.M0031]
+  agent_component_segmentation:
+    title: Agent component segmentation
+    description: >-
+      Retrieval, reasoning and action components are isolated so compromise of one does
+      not grant the others' privileges or credentials.
+    atlas_mitigations: [AML.M0032]
+  rag_source_provenance_and_integrity:
+    title: RAG source provenance & integrity
+    description: >-
+      Indexed sources are tracked by origin and trust level; untrusted sources are
+      segregated or excluded from shared indexes.
+    atlas_mitigations: [AML.M0025, AML.M0005]
+  connector_artifact_verification:
+    title: Connector / plugin artifact verification
+    description: >-
+      Third-party connectors, plugins and MCP servers are verified (publisher, signature,
+      hash or pinned version) before install and on update.
+    atlas_mitigations: [AML.M0014, AML.M0016]
+  ai_bill_of_materials:
+    title: AI bill of materials
+    description: >-
+      An inventory of models, connectors, MCP servers, datasets and their versions is
+      maintained for the AI feature.
+    atlas_mitigations: [AML.M0023]
+  ai_telemetry_monitoring:
+    title: AI telemetry logging & monitoring
+    description: >-
+      Prompts, responses, retrievals and tool calls are logged and actively monitored
+      with alerting.
+    atlas_mitigations: [AML.M0024]
+  agent_scope_drift_detection:
+    title: Agent scope-drift detection
+    description: >-
+      Agent actions are compared against the task and user scope; out-of-scope actions
+      are flagged or blocked.
+    atlas_mitigations: [AML.M0038, AML.M0037]
+  ai_red_team_exercises:
+    title: AI red-team exercises
+    description: The AI feature is periodically red-teamed, including indirect injection.
+    atlas_mitigations: [AML.M0035]
+  user_awareness_training:
+    title: User awareness training
+    description: >-
+      Users are trained on AI-specific risks such as acting on AI-generated links or
+      action summaries.
+    atlas_mitigations: [AML.M0018]
